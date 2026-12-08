@@ -12,7 +12,7 @@
 
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
 
-  --animate-rise: rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-rise: rise 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
 
   @keyframes rise {
     from {

@@ -36,8 +36,8 @@ function Header({ t }: { t: Dictionary }) {
   return (
     <header className="lamp-header sticky top-0 z-50 border-b border-line">
       <div className="container-page flex h-16 items-center justify-between">
-        <a href="#top" className="flex items-center gap-3">
-          <span className="grid size-8 place-items-center rounded-full border border-accent/40 text-[11px] font-medium tracking-wide text-accent">
+        <a href="#top" className="flex h-11 items-center gap-3">
+          <span className="grid size-8 place-items-center rounded-full border border-accent/40 text-xs font-medium tracking-wide text-accent">
             DM
           </span>
           <span className="text-sm font-medium">{profile.name}</span>
@@ -47,7 +47,7 @@ function Header({ t }: { t: Dictionary }) {
             <a
               key={link.href}
               href={link.href}
-              className="hidden rounded-md px-3 py-2 text-muted transition-colors hover:bg-surface hover:text-fg md:inline"
+              className="hidden h-11 items-center rounded-md px-3 text-muted transition-colors hover:bg-surface hover:text-fg md:inline-flex"
             >
               {link.label}
             </a>
@@ -56,7 +56,7 @@ function Header({ t }: { t: Dictionary }) {
             href={t.about.cvHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="ml-2 hidden items-center gap-1.5 rounded-md border border-accent/40 px-3 py-1.5 text-sm text-accent transition-colors hover:border-accent hover:bg-accent/10 sm:inline-flex"
+            className="ml-2 hidden h-11 items-center gap-1.5 rounded-md border border-accent/40 px-3 text-sm text-accent transition-colors hover:border-accent hover:bg-accent/10 sm:inline-flex"
           >
             <IconDownload />
             {t.nav.cv}
@@ -65,13 +65,13 @@ function Header({ t }: { t: Dictionary }) {
             href={t.nav.switchHref}
             aria-label={t.nav.switchAria}
             hrefLang={t.locale === "pt" ? "en" : "pt-BR"}
-            className="ml-2 rounded-md border border-line px-2.5 py-1.5 text-xs text-muted transition-colors hover:border-subtle hover:text-fg"
+            className="ml-2 inline-flex h-11 min-w-11 items-center justify-center rounded-md border border-line px-2.5 text-xs text-muted transition-colors hover:border-subtle hover:text-fg"
           >
             {t.nav.switchLabel}
           </a>
           <a
             href={mailto}
-            className="ml-2 rounded-md bg-fg px-3.5 py-1.5 text-sm font-medium text-bg transition-opacity hover:opacity-90 md:hidden"
+            className="ml-2 inline-flex h-11 items-center rounded-md bg-fg px-3.5 text-sm font-medium text-bg transition-opacity hover:opacity-90 md:hidden"
           >
             {t.nav.contact}
           </a>
@@ -194,7 +194,7 @@ function CaseStudy({ project, labels }: { project: Project; labels: Dictionary["
               <span className="size-2 rounded-full bg-line" />
               <span className="size-2 rounded-full bg-line" />
             </div>
-            <span className="flex-1 truncate rounded bg-surface px-2 py-0.5 text-center text-[11px] text-subtle">
+            <span className="flex-1 truncate rounded bg-surface px-2 py-0.5 text-center text-xs text-subtle">
               {host}
             </span>
           </div>
@@ -204,7 +204,7 @@ function CaseStudy({ project, labels }: { project: Project; labels: Dictionary["
             width={1600}
             height={900}
             sizes="(min-width: 1024px) 640px, 100vw"
-            className="aspect-[16/10] w-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+            className="aspect-[16/10] w-full object-cover object-top transition-transform duration-300 ease-out group-hover:scale-[1.02]"
           />
         </div>
       </a>
@@ -213,7 +213,7 @@ function CaseStudy({ project, labels }: { project: Project; labels: Dictionary["
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs text-subtle">{project.category}</span>
           {project.status && (
-            <span className="rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 text-[11px] text-accent">
+            <span className="rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 text-xs text-accent">
               {project.status}
             </span>
           )}
@@ -235,7 +235,7 @@ function CaseStudy({ project, labels }: { project: Project; labels: Dictionary["
         <div className="mt-auto flex flex-wrap items-end justify-between gap-4 pt-8">
           <ul className="flex flex-wrap gap-1.5" aria-label={labels.stack}>
             {project.stack.map((tech) => (
-              <li key={tech} className="rounded-md border border-line bg-raised px-2 py-1 text-[11px] text-muted">
+              <li key={tech} className="rounded-md border border-line bg-raised px-2 py-1 text-xs text-muted">
                 {tech}
               </li>
             ))}
@@ -247,7 +247,7 @@ function CaseStudy({ project, labels }: { project: Project; labels: Dictionary["
                 href={link.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-sm font-medium transition-colors hover:text-accent"
+                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium transition-colors hover:text-accent"
               >
                 {link.label}
                 <Arrow external />
@@ -407,10 +407,10 @@ function Footer({ t }: { t: Dictionary }) {
           © {new Date().getFullYear()} {profile.name} · {t.footer.location}
         </p>
         <div className="flex gap-6">
-          <a href={profile.github} target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-fg">
+          <a href={profile.github} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 min-w-11 items-center justify-center transition-colors hover:text-fg">
             GitHub
           </a>
-          <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-fg">
+          <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 min-w-11 items-center justify-center transition-colors hover:text-fg">
             LinkedIn
           </a>
         </div>
