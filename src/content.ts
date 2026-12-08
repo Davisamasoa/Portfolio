@@ -21,6 +21,8 @@ export type Project = {
   links: { label: string; url: string }[];
   stack: string[];
   category: string;
+  /** The owner's own products, shown smaller after the client work. */
+  own?: boolean;
   role: string;
   status?: string;
   challenge: string;
@@ -45,6 +47,9 @@ const pt = {
     switchLabel: "EN",
     switchHref: "/en",
     switchAria: "Read in English",
+    skip: "Pular para o conteúdo",
+    menuOpen: "Abrir menu",
+    menuClose: "Fechar menu",
   },
   hero: {
     eyebrow: "Desenvolvimento web",
@@ -53,6 +58,7 @@ const pt = {
     lede:
       "Sou Davi Machado, desenvolvedor web em Ouro Preto, MG. Transformo layouts e ideias em sites e aplicações rápidos, bem construídos e fiéis à identidade da sua marca, do planejamento ao lançamento.",
     primary: "Iniciar um projeto",
+    proof: "Trabalhos recentes",
     secondary: "Ver trabalhos",
     cv: "Baixar currículo",
     role: "Desenvolvedor web",
@@ -60,6 +66,7 @@ const pt = {
   },
   work: {
     title: "Trabalhos selecionados",
+    ownTitle: "Produtos próprios",
     labels: {
       role: "Papel",
       category: "Tipo",
@@ -67,6 +74,7 @@ const pt = {
       challenge: "Desafio",
       solution: "Solução",
       result: "Resultado",
+      more: "Ver como foi feito",
     },
     projects: [
       {
@@ -132,6 +140,7 @@ const pt = {
       },
       {
         slug: "niveling",
+        own: true,
         name: "Niveling",
         image: "/work/niveling.jpg",
         links: [{ label: "Abrir site do app", url: "https://niveling.vercel.app" }],
@@ -148,6 +157,7 @@ const pt = {
       },
       {
         slug: "papo-cheio",
+        own: true,
         name: "Papo Cheio",
         image: "/work/papo-cheio.jpg",
         links: [{ label: "Abrir site do app", url: "https://papo-cheio.vercel.app" }],
@@ -239,6 +249,9 @@ const en: Dictionary = {
     switchLabel: "PT",
     switchHref: "/",
     switchAria: "Ler em português",
+    skip: "Skip to content",
+    menuOpen: "Open menu",
+    menuClose: "Close menu",
   },
   hero: {
     eyebrow: "Web development",
@@ -247,6 +260,7 @@ const en: Dictionary = {
     lede:
       "I'm Davi Machado, a web developer based in Ouro Preto, Brazil. I turn layouts and ideas into fast, well-built websites and applications that stay true to your brand, from planning to launch.",
     primary: "Start a project",
+    proof: "Recent work",
     secondary: "See the work",
     cv: "Download résumé",
     role: "Web developer",
@@ -254,6 +268,7 @@ const en: Dictionary = {
   },
   work: {
     title: "Selected work",
+    ownTitle: "Own products",
     labels: {
       role: "Role",
       category: "Type",
@@ -261,6 +276,7 @@ const en: Dictionary = {
       challenge: "Challenge",
       solution: "Solution",
       result: "Outcome",
+      more: "See how it was built",
     },
     projects: [
       {
@@ -326,6 +342,7 @@ const en: Dictionary = {
       },
       {
         slug: "niveling",
+        own: true,
         name: "Niveling",
         image: "/work/niveling.jpg",
         links: [{ label: "Open app website", url: "https://niveling.vercel.app" }],
@@ -342,6 +359,7 @@ const en: Dictionary = {
       },
       {
         slug: "papo-cheio",
+        own: true,
         name: "Papo Cheio",
         image: "/work/papo-cheio.jpg",
         links: [{ label: "Open app website", url: "https://papo-cheio.vercel.app" }],

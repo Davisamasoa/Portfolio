@@ -6,11 +6,13 @@
   --color-raised: #1c1c1e;
   --color-line: #29282a;
   --color-fg: #f1efea;
-  --color-muted: #a3a09a;
-  --color-subtle: #6e6b66;
+  --color-muted: #b4b1ab;
+  --color-subtle: #87837c;
   --color-accent: #c9b48a;
 
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+
+  --ease-snappy: cubic-bezier(0.23, 1, 0.32, 1);
 
   --animate-rise: rise 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
 
@@ -34,10 +36,17 @@
     scroll-behavior: smooth;
     scroll-padding-top: 5rem;
     color-scheme: dark;
+    scrollbar-color: var(--color-line) var(--color-bg);
   }
 
   body {
     @apply bg-bg font-sans text-fg antialiased;
+  }
+
+  p,
+  dd,
+  li {
+    text-wrap: pretty;
   }
 
   ::selection {
@@ -53,22 +62,24 @@
   @apply mx-auto w-full max-w-[1200px] px-5 md:px-8;
 }
 
-/* Very faint 56px grid, faded out towards the edges. */
-@utility bg-grid {
-  background-image:
-    linear-gradient(to right, rgb(241 239 234 / 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(241 239 234 / 0.03) 1px, transparent 1px);
-  background-size: 56px 56px;
-  mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, black 30%, transparent 100%);
+/* Pressable controls: quick colour change, subtle scale on press. */
+@utility press {
+  transition:
+    transform 160ms var(--ease-snappy),
+    opacity 150ms ease,
+    color 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease;
+  &:active {
+    transform: scale(0.97);
+  }
 }
 
 /*
- * Warm desk-lamp light, in two fixed, non-interactive layers. The lamp sits
+ * Warm desk-lamp light, in a fixed, non-interactive layer behind the content. The lamp sits
  * just above the top-left corner.
  * - lamp-room: behind the content — the pool of light on the "wall" and the
  *   shadow settling on the far side.
- * - lamp-tint: over the content — a faint warm cast, so text and cards look
- *   lit by the same lamp without being darkened.
  * Plain gradients (no blur, no blend modes), so scrolling stays cheap.
  */
 @utility lamp-room {
@@ -81,10 +92,6 @@
   background-image: var(--lamp-room);
   background-size: 100vw 100vh;
   background-repeat: no-repeat;
-}
-
-@utility lamp-tint {
-  background: radial-gradient(ellipse 70% 60% at 16% -8%, rgb(255 176 100 / 0.08), transparent 72%);
 }
 
 @keyframes lamp-on {

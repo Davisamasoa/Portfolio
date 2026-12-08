@@ -1,0 +1,23 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "createdAt": "2026-12-08T03:27:13.023Z",
+        "reason": "user confirmed: escolheu Geist na comparação de fontes em 2026-12-08 e PRODUCT.md registra Geist como fonte confirmada"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "public/_previa/index.html"
+        ],
+        "createdAt": "2026-12-08T03:34:31.397Z",
+        "reason": "Claude: falso positivo; o botão da linha 102 tem 22px de respiro lateral e o alerta vem da camada de preenchimento animada, que fica atrás do texto e não tem texto próprio"
+      }
+    ]
+  }
+}
