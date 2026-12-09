@@ -71,7 +71,7 @@ float shape(vec2 q) {
     vec2 c = vec2(0.0, 0.22);
     float top = length(q - c) - 0.8;
     float body = sdBox(q - vec2(0.0, -0.42), vec2(0.8, 0.64));
-    return q.y > c.y ? top : body;
+    return min(top, body); // a union: continuous inside, so the throat shows no seam
   }
   if (uShape == 2) {
     vec2 s = vec2(q.x, q.y * 0.78);
@@ -93,8 +93,7 @@ vec2 interior(vec2 p, float d, float aspect, float s) {
   return vec2(hit.x / (h * aspect), hit.y / h) + 0.5;
 }
 
-// Mirrored outside the image, so the swirl and the blur never show a clamped edge
-vec3 bTex(int i, vec2 uv) { uv = 1.0 - abs(1.0 - mod(uv, 2.0)); return i == 0 ? texture2D(uB0, uv).rgb : i == 1 ? texture2D(uB1, uv).rgb : texture2D(uB2, uv).rgb; }
+vec3 bTex(int i, vec2 uv) { return i == 0 ? texture2D(uB0, uv).rgb : i == 1 ? texture2D(uB1, uv).rgb : texture2D(uB2, uv).rgb; }
 vec4 fTex(int i, vec2 uv) { return i == 0 ? texture2D(uF0, uv) : i == 1 ? texture2D(uF1, uv) : i == 2 ? texture2D(uF2, uv) : texture2D(uF3, uv); }
 float bAspect(int i) { return i == 0 ? uBa.x : i == 1 ? uBa.y : uBa.z; }
 float fAspect(int i) { return i == 0 ? uFa.x : i == 1 ? uFa.y : i == 2 ? uFa.z : uFa.w; }

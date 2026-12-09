@@ -124,7 +124,7 @@ export const TAIL = 2;
 /** Where the about station's landmark floats. */
 export function aboutLandmark(j: Journey): Vec3 {
   const { mid } = extent(j);
-  return [11, 46, mid - 12];
+  return [11, 60, mid - 12];
 }
 
 function extent(j: Journey) {
@@ -140,7 +140,7 @@ export function stations(j: Journey): { about: CameraPose; contact: CameraPose }
   const l = aboutLandmark(j);
   return {
     // The landmark sits right of centre, beside the text
-    about: { position: [0, 40, mid + 12], target: [l[0] - 9, l[1] - 1, l[2]] },
+    about: { position: [0, l[1] - 6, mid + 12], target: [l[0] - 9, l[1] - 1, l[2]] },
     // Turned around below the far end: the portals sit right of the text, receding
     contact: { position: [-6, -24, last - 34], target: [9, -3, mid] },
   };

@@ -195,6 +195,8 @@ export function createPortal(cfg: PortalConfig, place: PortalPlacement, pixelRat
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.minFilter = THREE.LinearMipmapLinearFilter;
         tex.anisotropy = 4;
+        // Mirrored outside the image, so the swirl and the blur never show an edge
+        tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping;
         const img = tex.image as { width: number; height: number };
         textures.push(tex);
         onTex(tex, img.width / img.height);

@@ -169,7 +169,7 @@ function makeDust(count: number, box: number, pixel: number) {
     uVel: { value: new THREE.Vector3() },
     uBox: { value: box },
     uPixel: { value: pixel },
-    uStreak: { value: 0.09 },
+    uStreak: { value: 0.06 },
     uSpeed: { value: 0 },
     uLine: { value: 0 },
     uLight: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, 0, 9999)) },
@@ -200,6 +200,8 @@ function makeDust(count: number, box: number, pixel: number) {
   motes.frustumCulled = lines.frustumCulled = false;
   return { motes, lines, uniforms, dispose: () => [motesGeo, linesGeo, motes.material as THREE.Material, lineMat].forEach((x) => x.dispose()) };
 }
+
+const smoothK = (x: number) => x * x * (3 - 2 * x);
 
 export function createSpace(o: SpaceOptions): SpaceController {
   const profile = QUALITY_PROFILE[o.quality];
@@ -357,6 +359,8 @@ export function createSpace(o: SpaceOptions): SpaceController {
       goalPos.lerp(tmp.set(...diveTarget(p)), k);
       goalTarget.lerp(tmp.set(p.position[0], p.position[1], p.position[2] - 4), Math.min(1, frame.dive * 1.5));
     }
+    // On a tall screen the opening looks a little down, so the portals sit above the title
+    if (camera.aspect < 0.8 && t < 0.4) goalTarget.y -= 2.2 * (1 - smoothK(t / 0.4));
     // The pointer moves the camera sideways a little; less so in the dive
     const sway = (1 - near) * (o.reducedMotion ? 0 : 1);
     tmp.set(ptr.x * 0.55 * sway, ptr.y * 0.32 * sway, 0);
@@ -437,7 +441,7 @@ export function createSpace(o: SpaceOptions): SpaceController {
     }
 
     prevT = t;
-    composite.uniforms.uWarp.value = Math.min(Math.max(speed - 12, 0) / 40, 1) * (o.reducedMotion ? 0 : 1);
+    composite.uniforms.uWarp.value = Math.min(Math.max(speed - 20, 0) / 60, 0.6) * (o.reducedMotion ? 0 : 1);
     composite.uniforms.uTime.value = time;
     const du = dust.uniforms;
     du.uCam.value.copy(pos);

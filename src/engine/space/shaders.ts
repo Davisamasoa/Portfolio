@@ -152,11 +152,15 @@ varying float vA;
 varying vec3 vCol;
 void main() {
   vec3 rel = mod(position - uCam + uBox * 0.5, uBox) - uBox * 0.5;
-  vec3 wp = uCam + rel - uVel * uStreak * aEnd;
+  // Streak length follows speed but stays short: motion, not hyperspace
+  vec3 v = uVel;
+  float vl = length(v);
+  if (vl > 18.0) v *= 18.0 / vl;
+  vec3 wp = uCam + rel - v * uStreak * aEnd;
   vec4 mv = viewMatrix * vec4(wp, 1.0);
   float dist = -mv.z;
   vA = smoothstep(0.6, 3.0, dist) * (1.0 - smoothstep(uBox * 0.28, uBox * 0.5, length(rel))) * (0.3 + 0.7 * aSeed);
-  vA *= uLine > 0.5 ? clamp(uSpeed * 0.08, 0.0, 0.8) * (1.0 - aEnd) : 0.55;
+  vA *= uLine > 0.5 ? clamp(uSpeed * 0.03, 0.0, 0.45) * (1.0 - aEnd) : 0.55;
   vec3 c = vec3(0.5, 0.53, 0.6);
   for (int i = 0; i < 4; i++) {
     float dl = distance(wp, uLight[i]);
