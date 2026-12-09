@@ -16,6 +16,12 @@ import Home, { CodeLine, projects, type Face } from "./Home";
 /* ------------------------------------------------------------------ data */
 
 type U = "home" | Face | "fim";
+
+const skills = [
+  { title: "lógica", items: ["TypeScript", "React e Next.js", "Supabase e PostgreSQL", "React Native e Expo", "Three.js e WebGL"] },
+  { title: "arte", items: ["Direção de interface", "Motion e interação", "Tipografia", "Design no Figma"] },
+  { title: "o que eu faço", items: ["Sites institucionais e landing pages", "Aplicações web sob medida", "Experiências interativas"] },
+];
 const byFace = Object.fromEntries(projects.map((p) => [p.face, p])) as Record<Face, (typeof projects)[number]>;
 
 /* The Sabbatai specimen gathers from dust as its code line compiles: only this wrapper re-renders on scroll. */
@@ -25,7 +31,7 @@ function GatheringSpecimen() {
     const zone = document.querySelector<HTMLElement>("[data-t1]")!;
     const on = () => {
       const p = (scrollY - zone.offsetTop) / (zone.offsetHeight - innerHeight);
-      const next = Math.round(Math.max(0, Math.min(1, (p - 0.4) / 0.55)) * 200) / 200;
+      const next = Math.round(Math.max(0, Math.min(1, (p - 0.6) / 0.3)) * 200) / 200;
       setG((v) => (v === next ? v : next));
     };
     on();
@@ -69,12 +75,12 @@ export default function Universos({ fonts }: { fonts: string }) {
     /* Which universe the page is in: nav, chapter and cursor follow. */
     const t1 = el.querySelector<HTMLElement>("[data-t1]")!;
     const tf = el.querySelector<HTMLElement>("[data-tf]")!;
-    const fim = el.querySelector<HTMLElement>("#fim")!;
+    const sobre = el.querySelector<HTMLElement>("#sobre")!;
     const top = (e: HTMLElement) => e.getBoundingClientRect().top;
     const past = (z: HTMLElement, f: number) => scrollY >= z.offsetTop + f * (z.offsetHeight - innerHeight);
     const decide = () => {
       const next: U =
-        top(fim) < innerHeight * 0.5 ? "fim" : past(tf, 0.7) ? "niveling" : past(tf, 0.18) ? "folia" : past(t1, 0.45) ? "sabbatai" : "home";
+        top(sobre) < innerHeight * 0.5 ? "fim" : past(tf, 0.78) ? "niveling" : past(tf, 0.1) ? "folia" : past(t1, 0.55) ? "sabbatai" : "home";
       if (html.dataset.u !== next) {
         html.dataset.u = next;
         setU(next);
@@ -96,14 +102,16 @@ export default function Universos({ fonts }: { fonts: string }) {
       const [cl1, cl1To] = typeLine(1);
       gsap
         .timeline({ scrollTrigger: { trigger: t1, start: "top top", end: "bottom bottom", scrub: 0.6, invalidateOnRefresh: true } })
-        .to("[data-home-all]", { y: -60, opacity: 0, duration: 0.22, ease: "power2.in" }, 0)
-        .to("[data-cl='1']", { opacity: 1, duration: 0.04 }, 0.12)
-        .fromTo(cl1, { width: 0 }, { ...cl1To, duration: 0.16 }, 0.14)
-        .to("[data-ink]", { opacity: 1, duration: 0.12, ease: "none" }, 0.3)
-        .to("[data-cl='1']", { opacity: 0, scale: 0.9, duration: 0.06 }, 0.38)
-        .to("[data-spec]", { opacity: 1, duration: 0.12, ease: "none" }, 0.38)
-        .fromTo("[data-corner]", { scale: 3, opacity: 0 }, { scale: 1, opacity: 0.6, duration: 0.2, stagger: 0.03, ease: "expo.out" }, 0.55)
-        .fromTo("[data-t1-label]", { opacity: 0 }, { opacity: 0.5, duration: 0.12, stagger: 0.04 }, 0.65);
+        /* the home holds a while before stepping aside */
+        .to("[data-home-all]", { y: -60, opacity: 0, duration: 0.12, ease: "power2.in" }, 0.3)
+        .to("[data-cl='1']", { opacity: 1, duration: 0.03 }, 0.4)
+        .fromTo(cl1, { width: 0 }, { ...cl1To, duration: 0.12 }, 0.42)
+        .to("[data-ink]", { opacity: 1, duration: 0.1, ease: "none" }, 0.5)
+        .to("[data-cl='1']", { opacity: 0, scale: 0.9, duration: 0.05 }, 0.6)
+        .to("[data-spec]", { opacity: 1, duration: 0.08, ease: "none" }, 0.6)
+        .fromTo("[data-corner]", { scale: 3, opacity: 0 }, { scale: 1, opacity: 0.6, duration: 0.12, stagger: 0.02, ease: "expo.out" }, 0.74)
+        .fromTo("[data-t1-label]", { opacity: 0 }, { opacity: 0.5, duration: 0.08, stagger: 0.03 }, 0.8)
+        .to({}, { duration: 0.01 }, 0.99);
 
       /* Sabbatai -> Folia -> Niveling, in one pinned stage. */
       const logo = el.querySelector<HTMLElement>("[data-t2-logo]")!;
@@ -120,32 +128,35 @@ export default function Universos({ fonts }: { fonts: string }) {
       const [cl3, cl3To] = typeLine(3);
       gsap
         .timeline({ scrollTrigger: { trigger: tf, start: "top top", end: "bottom bottom", scrub: 0.6, invalidateOnRefresh: true } })
-        .to("[data-spec]", { opacity: 0, duration: 0.03, ease: "none" }, 0)
+        .to("[data-spec]", { opacity: 0, duration: 0.02, ease: "none" }, 0)
         .to("[data-cl='2']", { opacity: 1, duration: 0.01 }, 0)
-        .fromTo(cl2, { width: 0 }, { ...cl2To, duration: 0.07 }, 0.005)
-        .to("[data-cl='2']", { opacity: 0, duration: 0.02 }, 0.09)
+        .fromTo(cl2, { width: 0 }, { ...cl2To, duration: 0.04 }, 0.003)
+        .to("[data-cl='2']", { opacity: 0, duration: 0.012 }, 0.051)
         /* a sticker lands on the specimen sheet, and the carnival bursts out from behind it */
-        .fromTo(logo, { xPercent: -50, yPercent: -50, scale: 0, rotate: -28 }, { scale: 1, rotate: -6, duration: 0.08, ease: "back.out(2.2)" }, 0.09)
-        .fromTo("[data-burst]", { clipPath: "circle(0% at 50% 50%)" }, { clipPath: "circle(75% at 50% 50%)", duration: 0.12, stagger: 0.03, ease: "power2.in" }, 0.13)
-        .fromTo("[data-ff-layer]", { clipPath: "circle(0% at 50% 50%)" }, { clipPath: "circle(75% at 50% 50%)", duration: 0.12, ease: "power2.in" }, 0.23)
-        .to(logo, { x: () => target().x, y: () => target().y, scale: () => target().scale, rotate: 0, duration: 0.1, ease: "power3.inOut" }, 0.32)
-        .fromTo("[data-t2-bar]", { yPercent: -110 }, { yPercent: 0, duration: 0.05, ease: "back.out(1.6)" }, 0.36)
-        .from("[data-ff-in]", { y: 40, opacity: 0, stagger: 0.015, duration: 0.06 }, 0.34)
-        /* while the party holds, the scroll still moves it: the photo pushes in */
-        .fromTo("[data-ff-photo]", { scale: 1 }, { scale: 1.14, duration: 0.36, ease: "none" }, 0.24)
+        .fromTo(logo, { xPercent: -50, yPercent: -50, scale: 0, rotate: -28 }, { scale: 1, rotate: -6, duration: 0.045, ease: "back.out(2.2)" }, 0.051)
+        .fromTo("[data-burst]", { clipPath: "circle(0% at 50% 50%)" }, { clipPath: "circle(75% at 50% 50%)", duration: 0.068, stagger: 0.017, ease: "power2.in" }, 0.074)
+        .fromTo("[data-ff-layer]", { clipPath: "circle(0% at 50% 50%)" }, { clipPath: "circle(75% at 50% 50%)", duration: 0.068, ease: "power2.in" }, 0.131)
+        .to(logo, { x: () => target().x, y: () => target().y, scale: () => target().scale, rotate: 0, duration: 0.057, ease: "power3.inOut" }, 0.182)
+        .fromTo("[data-t2-bar]", { yPercent: -110 }, { yPercent: 0, duration: 0.029, ease: "back.out(1.6)" }, 0.205)
+        .from("[data-ff-in]", { y: 40, opacity: 0, stagger: 0.009, duration: 0.034 }, 0.194)
+        /* the party holds for a good while; the scroll still moves it: the photo pushes in */
+        .fromTo("[data-ff-photo]", { scale: 1 }, { scale: 1.14, duration: 0.46, ease: "none" }, 0.14)
         /* then it switches off like an old TV, and the System switches on */
-        .to("[data-ff-all]", { scaleY: 0.006, filter: "brightness(3)", duration: 0.07, ease: "power3.in" }, 0.56)
-        .to("[data-ff-all]", { scaleX: 0, duration: 0.04, ease: "power3.in" }, 0.63)
-        .to("[data-cl='3']", { opacity: 1, duration: 0.01 }, 0.66)
-        .fromTo(cl3, { width: 0 }, { ...cl3To, duration: 0.06 }, 0.665)
-        .to("[data-cl='3']", { opacity: 0, duration: 0.02 }, 0.74)
-        .fromTo("[data-t3-sys]", { scaleY: 0.02, scaleX: 0.3, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.05, ease: "power2.out" }, 0.75)
-        .to("[data-t3-sys]", { scaleY: 1, duration: 0.05, ease: "back.out(1.8)" }, 0.8)
-        .fromTo("[data-type]", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.08, ease: "steps(32)" }, 0.85)
-        .from("[data-sys-btn]", { y: 12, opacity: 0, stagger: 0.02, duration: 0.04 }, 0.93)
-        .to({}, { duration: 0.05 }, 0.95);
+        .to("[data-ff-all]", { scaleY: 0.006, filter: "brightness(3)", duration: 0.06, ease: "power3.in" }, 0.62)
+        .to("[data-ff-all]", { scaleX: 0, duration: 0.035, ease: "power3.in" }, 0.68)
+        .to("[data-cl='3']", { opacity: 1, duration: 0.01 }, 0.706)
+        .fromTo(cl3, { width: 0 }, { ...cl3To, duration: 0.052 }, 0.71)
+        .to("[data-cl='3']", { opacity: 0, duration: 0.017 }, 0.775)
+        .fromTo("[data-t3-sys]", { scaleY: 0.02, scaleX: 0.3, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.043, ease: "power2.out" }, 0.78)
+        .to("[data-t3-sys]", { scaleY: 1, duration: 0.043, ease: "back.out(1.8)" }, 0.83)
+        .fromTo("[data-type]", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.07, ease: "steps(32)" }, 0.87)
+        .from("[data-sys-btn]", { y: 12, opacity: 0, stagger: 0.017, duration: 0.035 }, 0.94)
+        .to({}, { duration: 0.01 }, 0.99);
 
       gsap.from("[data-phone]", { y: 80, opacity: 0, duration: 1, stagger: 0.15, ease: "expo.out", scrollTrigger: { trigger: "[data-phone]", start: "top 85%" } });
+      gsap.utils.toArray<HTMLElement>("[data-sobre-in]").forEach((n) =>
+        gsap.from(n, { y: 40, opacity: 0, duration: 1, ease: "expo.out", scrollTrigger: { trigger: n, start: "top 88%" } }),
+      );
       gsap.from("[data-fim-in]", { y: 30, opacity: 0, duration: 1, stagger: 0.1, ease: "expo.out", scrollTrigger: { trigger: "#fim", start: "top 55%" } });
     }, el);
     /* Heights change once the display fonts arrive: measure again then */
@@ -203,7 +214,7 @@ export default function Universos({ fonts }: { fonts: string }) {
       </header>
 
       {/* ============================== HOME: code that compiles into the page, then the first project */}
-      <section id="topo" data-t1 className="relative h-[230vh]">
+      <section id="topo" data-t1 className="relative h-[360vh]">
         <div className="u-hero sticky top-0 h-svh min-h-[560px] overflow-hidden" data-face={face ?? undefined}>
           <div data-home-all className="absolute inset-0">
             <Home key={run} setFace={setFace} onReplay={() => setRun((r) => r + 1)} />
@@ -226,12 +237,14 @@ export default function Universos({ fonts }: { fonts: string }) {
       </section>
 
       {/* ============================== 01 SABBATAI */}
-      <div id="sabbatai" className="sb">
-        <SabHero play={sabPlay} />
+      <div id="sabbatai" className="sb relative h-[200vh]">
+        <div className="sticky top-0">
+          <SabHero play={sabPlay} />
+        </div>
       </div>
 
       {/* ============================== 02 FEDERAL FOLIA, then the System */}
-      <section id="folia" data-tf className="relative h-[340vh]">
+      <section id="folia" data-tf className="relative h-[520vh]">
         <div data-specimen="ore" className="nv sticky top-0 grid h-svh place-items-center overflow-hidden bg-[#05070d]">
           <div className="nv-glow pointer-events-none absolute inset-0" />
 
@@ -298,6 +311,41 @@ export default function Universos({ fonts }: { fonts: string }) {
       </section>
 
       {/* ============================== FIM: the particles find the name again */}
+      {/* ============================== SOBRE: back on paper, who built the three */}
+      <section id="sobre" className="u-fim relative px-5 pb-24 pt-28 md:px-8">
+        <p data-sobre-in className="font-[family-name:var(--u-jet)] text-[0.75rem] opacity-50">
+          {"// quem escreveu os três"}
+        </p>
+        <div className="mt-8 grid gap-10 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-16">
+          <figure data-sobre-in className="relative aspect-square w-full max-w-[460px] overflow-hidden rounded-lg bg-[#ddd8cd]">
+            <img src="/portrait.webp" alt="Retrato de Davi Machado" loading="lazy" className="h-full w-full object-cover grayscale" />
+            <figcaption className="absolute bottom-3 left-3 rounded bg-[#0f1115] px-2 py-1 font-[family-name:var(--u-jet)] text-[10px] text-[#c9d1d9]">
+              davi.jpg · Ouro Preto, MG
+            </figcaption>
+          </figure>
+          <div>
+            <h2 data-sobre-in className="max-w-[16ch] text-[clamp(2.2rem,5.5vw,5rem)] font-[700] leading-[0.92] tracking-[-0.04em] [font-variation-settings:'wdth'_80,'opsz'_96]">
+              Entre a lógica e a arte.
+            </h2>
+            <p data-sobre-in className="mt-6 max-w-[34rem] text-[1.05rem] leading-relaxed opacity-80">
+              Sou Davi Machado. Estudo Ciência da Computação na UFOP e programo desde 2021. Cuido de tudo num projeto, da estrutura do código ao último detalhe de movimento, e você fala direto comigo do início ao fim.
+            </p>
+            <div className="mt-10 grid gap-8 border-t border-current/20 pt-6 sm:grid-cols-3">
+              {skills.map((g) => (
+                <div key={g.title} data-sobre-in>
+                  <p className="font-[family-name:var(--u-jet)] text-[0.72rem] opacity-50">{`// ${g.title}`}</p>
+                  <ul className="mt-3 space-y-1.5 text-[0.95rem]">
+                    {g.items.map((it) => (
+                      <li key={it}>{it}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section id="fim" className="u-fim relative flex min-h-svh flex-col justify-between px-5 pb-6 pt-24 font-[family-name:var(--u-home)] md:px-8">
         <p data-fim-in className="font-[family-name:var(--u-jet)] text-[0.75rem] opacity-50">
           {"// fim do passeio: três projetos, três universos"}
@@ -318,6 +366,9 @@ export default function Universos({ fonts }: { fonts: string }) {
         <div data-fim-in className="flex flex-wrap items-end justify-between gap-6 border-t border-current/20 pt-5">
           <a href="mailto:davisamasoa@gmail.com" className="rounded-full bg-[#111] px-6 py-3 text-[0.95rem] font-[600] text-[#eeebe4] transition-transform hover:-translate-y-0.5">
             Vamos conversar ↗
+          </a>
+          <a href="/cv-pt.pdf" target="_blank" rel="noreferrer" className="rounded-full px-6 py-3 text-[0.95rem] font-[600] shadow-[inset_0_0_0_1px_currentColor] transition-transform hover:-translate-y-0.5">
+            Currículo (PDF) ↗
           </a>
           <ul className="flex flex-wrap gap-x-6 gap-y-2 text-[0.85rem] opacity-70">
             {projects.map((p) => (
