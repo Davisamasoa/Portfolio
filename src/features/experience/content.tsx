@@ -47,7 +47,10 @@ export function About({ id = "sobre" }: { id?: string }) {
       </h2>
       {/* One column, as wide as the bio: the rows below are justified to its edges */}
       <div className="about-col">
-        <p className="outro-text">{m.bio}</p>
+        <div className="about-bio">
+          <p className="outro-text">{m.bio}</p>
+          <p className="outro-text">{m.bio2}</p>
+        </div>
         <dl className="about-rows">
           <div>
             <dt>{m.study.title}</dt>
@@ -58,10 +61,12 @@ export function About({ id = "sobre" }: { id?: string }) {
               {m.study.sinceLabel} {m.study.since}, {m.study.codeLabel} {m.study.code}
             </dd>
           </div>
-          <div>
-            <dt>{m.art.title}</dt>
-            <dd>{m.art.items.join(", ")}</dd>
-          </div>
+          {[m.person.now].map((r) => (
+            <div key={r.title}>
+              <dt>{r.title}</dt>
+              <dd>{r.text}</dd>
+            </div>
+          ))}
         </dl>
         <AboutStacks
           projects={t.work.projects.map((p) => ({ slug: p.slug, name: p.name, stack: p.stack }))}

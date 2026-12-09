@@ -297,17 +297,19 @@ html:has(.dim) { background: #03040a; }
 /* About: the same voice as the closing section, seen from above the portals */
 .about-who { display: flex; align-items: center; gap: 14px; font-size: 14px; color: var(--ink-2); }
 .about-photo { width: 48px; height: 60px; object-fit: cover; border-radius: 3px; filter: grayscale(0.25); }
-.about.outro { max-width: 900px; gap: clamp(14px, 2.4vh, 24px); padding-top: clamp(76px, 11vh, 110px); padding-bottom: clamp(76px, 9vh, 88px); }
-.about-title { font-size: clamp(2.4rem, min(6.4vw, 10vh), 6.6rem); }
-.about-col { display: grid; gap: clamp(14px, 2.4vh, 22px); width: min(100%, 640px); }
+.about.outro { max-width: 900px; gap: clamp(14px, 2.4vh, 24px); padding-top: clamp(70px, 9vh, 96px); padding-bottom: clamp(76px, 9vh, 88px); }
+.about-title { font-size: clamp(2.4rem, min(6vw, 8.4vh), 6rem); }
+.about-col { display: grid; gap: clamp(12px, 2vh, 20px); width: min(100%, 780px); }
 .about .outro-text { font-size: 16px; max-width: none; }
+.about-bio { display: grid; gap: 10px; }
 .about-rows { display: grid; margin: 0; border-top: 1px solid rgba(236, 234, 228, 0.12); }
 .about-rows div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 20px; padding: 8px 0; border-bottom: 1px solid rgba(236, 234, 228, 0.12); }
 .about-rows dt { font-size: 13px; color: var(--ink-3); }
 .about-rows dd { margin: 0; font-size: 14px; color: var(--ink-2); }
 .about-rows dd b { font-weight: 400; color: var(--ink); }
 .about-rows div > dd:nth-of-type(1) { flex: 1; text-align: right; }
-.about-rows .about-since { flex-basis: 100%; text-align: right; }
+.about-rows .about-since { flex: 0 0 auto; }
+
 .about-label { margin: 0 0 12px; font-size: 13px; color: var(--ink-2); }
 .about-label span { margin-left: 8px; color: var(--ink-3); }
 .about-stacks ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
@@ -333,7 +335,11 @@ html:has(.dim) { background: #03040a; }
   .about-title { font-size: clamp(2rem, 9.5vw, 2.6rem); }
   .about .outro-text { font-size: 14px; line-height: 1.45; }
   .about-label span { display: none; }
-  .about-rows div:nth-child(2) { display: none; }
+  .about-who { display: none; }
+  .about-col { gap: 10px; }
+  .about-rows div { padding: 6px 0; }
+  .about-rows dd { font-size: 13px; }
+  .about-used { min-height: 0; margin-top: 6px; }
   .about-stacks li button { padding: 4px 9px; font-size: 12px; }
   .dim-section:has(.about) { background: rgba(5, 6, 10, 0.55); }
 }
@@ -401,7 +407,9 @@ html:has(.dim) { background: #03040a; }
 .fb-lead { font-size: 22px; letter-spacing: -0.02em; }
 .fb-back { display: inline-block; margin-bottom: 12px; }
 @media (min-width: 761px) and (max-height: 800px) {
-  .about.outro { padding-top: 64px; padding-bottom: 80px; gap: 12px; }
+  .about.outro { padding-top: 60px; padding-bottom: 72px; gap: 12px; }
   .about-photo { width: 36px; height: 45px; }
+  .about-bio { gap: 6px; }
+  .about .outro-text { font-size: 15px; line-height: 1.45; }
   .about-title { font-size: clamp(2.2rem, 9vh, 5rem); }
 }

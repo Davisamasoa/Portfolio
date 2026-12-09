@@ -87,7 +87,11 @@ const pt = {
     ],
     caption: "Os caracteres acima são o shader que desenha o topo desta página.",
     photoAlt: "Retrato de Davi Machado",
-    bio: "Sou Davi Machado. Estudo Ciência da Computação na UFOP e programo desde 2021. Cuido de tudo num projeto, da estrutura do código ao último detalhe de movimento, e você fala direto comigo do início ao fim.",
+    bio: "Sempre fui curioso com tecnologia, mas programar parecia coisa de outro mundo. Até que, de tanto assistir programador no YouTube, resolvi tentar. Isso foi em 2021, e não parei mais.",
+    bio2: "Sou meio oito ou oitenta: tem dia que não paro quieto, tem dia que quase não falo. No meio disso tem uma guitarra, muito Pink Floyd e o Galo. E uma sobrancelha arrepiada de nascença que nunca obedeceu ninguém.",
+    person: {
+      now: { title: "Agora", text: "Aprendendo Java, de olho em cibersegurança e criptografia" },
+    },
     logic: { title: "Lógica", items: ["TypeScript", "React e Next.js", "Supabase e PostgreSQL", "React Native e Expo", "Three.js e WebGL"] },
     art: { title: "Arte", items: ["Direção de interface", "Motion e interação", "Tipografia", "Design no Figma"] },
     stacks: {
@@ -310,7 +314,11 @@ const en: Dictionary = {
     ],
     caption: "The characters above are the shader that draws the top of this page.",
     photoAlt: "Portrait of Davi Machado",
-    bio: "I'm Davi Machado. I study Computer Science at UFOP and have been programming since 2021. I take care of everything in a project, from the structure of the code to the last detail of motion, and you work directly with me from start to finish.",
+    bio: "I was always curious about technology, but programming felt like something from another world. Then, after watching enough programmers on YouTube, I decided to try. That was 2021, and I haven't stopped since.",
+    bio2: "I'm a bit all or nothing: some days I can't sit still, some days I barely speak. Somewhere in between there's a guitar, a lot of Pink Floyd and Atlético Mineiro. And an eyebrow that has stuck up since birth and never listened to anyone.",
+    person: {
+      now: { title: "Now", text: "Learning Java, with an eye on cybersecurity and cryptography" },
+    },
     logic: { title: "Logic", items: ["TypeScript", "React and Next.js", "Supabase and PostgreSQL", "React Native and Expo", "Three.js and WebGL"] },
     art: { title: "Art", items: ["Interface direction", "Motion and interaction", "Typography", "Design in Figma"] },
     stacks: {
