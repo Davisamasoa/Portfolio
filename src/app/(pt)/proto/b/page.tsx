@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { protoFonts } from "../fonts";
+import { about, protoFonts } from "../fonts";
 import { gsap } from "@/lib/motion";
 import { STREET } from "../fonts";
 
@@ -32,6 +32,14 @@ export default function ProtoB() {
     addEventListener("pointermove", move);
 
     const ctx = gsap.context(() => {
+      // Entrance: strips are pasted up one by one, alternating top and bottom, then the name is woven in.
+      const intro = gsap.timeline({ defaults: { ease: "expo.out" } });
+      intro
+        .from("[data-turn]", { scaleY: 0, transformOrigin: (i: number) => (i % 2 ? "50% 100%" : "50% 0%"), duration: 1.3, stagger: { each: 0.07, from: "center" } }, 0.2)
+        .from("[data-type] span, [data-weave] span", { yPercent: 100, opacity: 0, duration: 1.2, stagger: 0.1 }, 0.9)
+        .from("[data-copy]", { clipPath: "inset(0% 0% 100% 0%)", duration: 1, ease: "power3.inOut" }, 1.4);
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) intro.progress(1);
+
       const tl = gsap.timeline({ scrollTrigger: { trigger: el, start: "top top", end: "bottom bottom", scrub: 0.8 } });
       tl.to(strips, { yPercent: 0, duration: 0.4, ease: "power2.out" }, 0)
         .to("[data-type]", { xPercent: -12, opacity: 0, duration: 0.5 }, 0.1)
@@ -80,7 +88,7 @@ export default function ProtoB() {
               {Array.from({ length: N }, (_, i) => (
                 <div key={i} data-strip className="relative h-full flex-1 [perspective:1600px]">
                   <div data-turn className="absolute inset-0 [transform-style:preserve-3d]">
-                    {face(STREET, i, "grayscale(1) contrast(1.15) brightness(0.92)")}
+                    {face(STREET, i, "grayscale(1) contrast(0.9) brightness(1.7)")}
                     <div className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)]">
                       {face("/portrait.webp", i, "grayscale(1) contrast(1.1)")}
                     </div>
@@ -102,9 +110,6 @@ export default function ProtoB() {
               <span className="block">Davi</span>
               <span className="block">Machado</span>
             </div>
-            <div data-copy className="absolute -bottom-6 left-0 font-[family-name:var(--f-hanken)] text-[0.65rem] uppercase tracking-[0.12em] text-[#5f675f]">
-              Foto provisória, Unsplash
-            </div>
           </div>
 
           {/* The single point from which the street lines up */}
@@ -117,15 +122,23 @@ export default function ProtoB() {
           </div>
 
 
-          <p data-copy className="absolute bottom-8 left-8 z-30 max-w-[26ch] font-[family-name:var(--f-hanken)] text-[1.05rem] leading-snug">
-            Sites, aplicações e experiências interativas. Mova o cursor até a linha vermelha.
+          <p data-copy className="absolute bottom-8 left-8 z-30 max-w-[24ch] font-[family-name:var(--f-hanken)] text-[1.05rem] leading-snug">
+            Desenvolvedor criativo. Sites, aplicações e experiências interativas.
           </p>
 
-          <div data-next className="absolute bottom-[8vh] left-8 top-[12vh] flex w-[24vw] flex-col justify-end opacity-0">
-            <p className="font-[family-name:var(--f-hanken)] text-[0.7rem] uppercase tracking-[0.12em] text-[#b5241c]">Percepção</p>
-            <p className="mt-5 font-[family-name:var(--f-hanken)] text-[1.35rem] leading-[1.2]">
-              Estudo Ciência da Computação na UFOP e programo desde 2021. Cuido de tudo, da estrutura do código ao último detalhe de movimento.
-            </p>
+          <div data-next className="absolute bottom-[8vh] left-8 top-[12vh] z-30 flex w-[23vw] flex-col justify-between opacity-0">
+            <p className="font-[family-name:var(--f-shoulders)] text-[2.6rem] font-[800] uppercase leading-[0.9]">Quem<br />faz</p>
+            <div>
+              <p className="font-[family-name:var(--f-hanken)] text-[1.12rem] leading-[1.32]">{about.bio}</p>
+              <dl className="mt-8 border-t border-black/80 font-[family-name:var(--f-hanken)] text-[0.72rem] uppercase tracking-[0.08em]">
+                {about.facts.map(([k, v]) => (
+                  <div key={k} className="flex justify-between gap-4 border-b border-black/15 py-2">
+                    <dt className="text-[#6b6a63]">{k}</dt>
+                    <dd className="text-right">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
           </div>
         </div>
       </div>

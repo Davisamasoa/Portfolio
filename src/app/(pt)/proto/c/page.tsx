@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { protoFonts } from "../fonts";
+import { about, protoFonts } from "../fonts";
 import { gsap } from "@/lib/motion";
 
 /**
@@ -123,6 +123,12 @@ export default function ProtoC() {
     raf = requestAnimationFrame(frame);
 
     const g = gsap.context(() => {
+      const intro = gsap.timeline({ defaults: { ease: "expo.out" } });
+      intro
+        .from("[data-rise]", { yPercent: 105, duration: 1.4, stagger: 0.09 }, 1.2)
+        .from("header[data-copy] > *", { opacity: 0, duration: 1 }, 1.8);
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) intro.progress(1);
+
       const tl = gsap.timeline({ scrollTrigger: { trigger: el, start: "top top", end: "bottom bottom", scrub: 0.8 } });
       tl.to(state, { calm: 1, duration: 0.6, ease: "none" }, 0)
         .to("[data-copy]", { opacity: 0, duration: 0.2 }, 0)
@@ -152,35 +158,37 @@ export default function ProtoC() {
           />
           <canvas ref={canvas} aria-hidden className="absolute inset-0 h-full w-full" />
 
-          <header data-copy className="absolute inset-x-0 top-0 flex justify-between px-8 pt-7 font-[family-name:var(--font-geist-mono)] text-[0.72rem] text-[#8b938a]">
-            <span className="text-[#ebe6da]">Davi Machado</span>
+          <header data-copy className="absolute inset-x-0 top-0 flex justify-between px-8 pt-7 font-[family-name:var(--f-spacemono)] text-[0.7rem] text-[#8b938a]">
+            <span className="text-[#ebe6da]">D. Machado</span>
             <nav className="flex gap-8">
-              <span>Trabalhos</span>
-              <span>Lab</span>
-              <span>Contato</span>
+              <a href="#" className="hover:text-[#ebe6da]">Trabalhos</a>
+              <a href="#" className="hover:text-[#ebe6da]">Lab</a>
+              <a href="#" className="hover:text-[#ebe6da]">Contato</a>
             </nav>
           </header>
 
-          <div data-copy className="absolute bottom-10 left-8 max-w-[22ch]">
-            <h1 className="font-[family-name:var(--font-geist)] text-[clamp(2.4rem,4.6vw,4.8rem)] font-[300] leading-[0.95] tracking-[-0.045em]">
-              Davi
-              <br />
-              Machado
+          <div data-copy className="absolute bottom-10 left-8">
+            <h1 className="font-[family-name:var(--f-familjen)] text-[clamp(3rem,6.4vw,6.6rem)] font-[500] leading-[0.86] tracking-[-0.055em]">
+              <span className="block overflow-hidden pb-[0.06em]"><span data-rise className="block">Davi</span></span>
+              <span className="block overflow-hidden pb-[0.06em]"><span data-rise className="block">Machado</span></span>
             </h1>
-            <p className="mt-5 font-[family-name:var(--font-geist-mono)] text-[0.72rem] leading-relaxed text-[#8b938a]">
-              Desenvolvedor criativo.
-              <br />
-              Sites, aplicações e experiências interativas.
-              <br />
-              <span className="text-[#b5241c]">O cursor tem gravidade.</span>
-            </p>
+            <div className="mt-6 overflow-hidden">
+              <p data-rise className="max-w-[34ch] font-[family-name:var(--f-spacemono)] text-[0.72rem] leading-[1.7] text-[#8b938a]">
+                Desenvolvedor criativo. Sites, aplicações e experiências interativas.
+              </p>
+            </div>
           </div>
 
-          <div data-next className="absolute inset-y-0 left-8 flex w-[30vw] flex-col justify-center opacity-0">
-            <p className="font-[family-name:var(--font-geist-mono)] text-[0.72rem] text-[#b5241c]">Percepção</p>
-            <p className="mt-6 font-[family-name:var(--font-geist)] text-[clamp(1.4rem,2.2vw,2.2rem)] font-[300] leading-[1.12] tracking-[-0.02em]">
-              Estudo Ciência da Computação na UFOP e programo desde 2021. Cuido de tudo, da estrutura do código ao último detalhe de movimento.
-            </p>
+          <div data-next className="absolute inset-y-0 left-8 flex w-[32vw] flex-col justify-center gap-10 opacity-0">
+            <p className="font-[family-name:var(--f-familjen)] text-[clamp(1.4rem,2.1vw,2.1rem)] font-[400] leading-[1.15] tracking-[-0.025em]">{about.bio}</p>
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-5 font-[family-name:var(--f-spacemono)] text-[0.7rem] leading-snug">
+              {about.facts.map(([k, v]) => (
+                <div key={k}>
+                  <dt className="text-[#b5241c]">{k}</dt>
+                  <dd className="mt-1 text-[#bdb7aa]">{v}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
         </div>
       </div>
