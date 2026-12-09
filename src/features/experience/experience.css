@@ -295,10 +295,11 @@ html:has(.dim) { background: #03040a; }
 
 /* About, over the space seen from below */
 /* About: the same voice as the closing section, seen from above the portals */
-.about.outro { padding-top: clamp(96px, 15vh, 150px); padding-bottom: clamp(90px, 12vh, 120px); gap: clamp(16px, 2.6vh, 26px); }
-.about .outro-title { font-size: clamp(2.6rem, min(7vw, 10vh), 7rem); }
-.about-facts { margin: 0; }
-.about-stacks { margin-top: clamp(4px, 1.4vh, 14px); max-width: 760px; }
+.about.outro { padding-block: clamp(88px, 12vh, 120px); }
+.about .outro-title { font-size: clamp(2.6rem, min(8vw, 10vh), 8.4rem); }
+.about .outro-text { max-width: 54ch; }
+.about-facts { margin-top: -10px; }
+.about-stacks { max-width: 680px; }
 .about-who { display: flex; align-items: center; gap: 14px; font-size: 14px; color: var(--ink-2); }
 .about-photo { width: 48px; height: 60px; object-fit: cover; border-radius: 3px; filter: grayscale(0.25); }
 
@@ -323,7 +324,7 @@ html:has(.dim) { background: #03040a; }
 .about-used button:hover { text-decoration: underline; text-underline-offset: 4px; }
 @keyframes about-in { from { opacity: 0; transform: translateY(4px); } }
 @media (max-width: 760px) {
-  .about.outro { gap: 12px; padding-top: 72px; padding-bottom: 76px; }
+  .about.outro { gap: 18px; padding-top: 72px; padding-bottom: 76px; }
   .about .outro-title { font-size: clamp(2.2rem, 10vw, 2.8rem); }
   .about .outro-text { font-size: 14.5px; }
   .about-label span { display: none; }
@@ -396,7 +397,7 @@ html:has(.dim) { background: #03040a; }
 .fb-lead { font-size: 22px; letter-spacing: -0.02em; }
 .fb-back { display: inline-block; margin-bottom: 12px; }
 @media (min-width: 761px) and (max-height: 800px) {
-  .about.outro { padding-top: 64px; padding-bottom: 76px; gap: 12px; }
+  .about.outro { padding-top: 64px; padding-bottom: 76px; gap: 20px; }
   .about .outro-title { font-size: clamp(2.2rem, 9.5vh, 5.4rem); }
   .about .outro-text { font-size: 15px; }
   .about-photo { width: 36px; height: 45px; }
