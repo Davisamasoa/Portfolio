@@ -11,6 +11,8 @@ import { SystemWindow } from "./niv/SystemWindow";
 import { StatusScreen } from "./niv/StatusScreen";
 import { GateScreen } from "./niv/GateScreen";
 import "./niv/niveling.css";
+import { Lab } from "@/components/experience/lab";
+import { dictionaries } from "@/content";
 import Home, { CodeLine, projects, type Face } from "./Home";
 
 /* ------------------------------------------------------------------ data */
@@ -27,9 +29,16 @@ const byFace = Object.fromEntries(projects.map((p) => [p.face, p])) as Record<Fa
 /* The Sabbatai specimen gathers from dust as its code line compiles: only this wrapper re-renders on scroll. */
 function GatheringSpecimen() {
   const [g, setG] = useState(0);
+  const wrap = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const zone = document.querySelector<HTMLElement>("[data-t1]")!;
+    const tf = document.querySelector<HTMLElement>("[data-tf]")!;
+    const clamp = (v: number) => Math.max(0, Math.min(1, v));
     const on = () => {
+      /* visible only from the Sabbatai code line until the Folia one starts */
+      const pIn = (scrollY - zone.offsetTop) / (zone.offsetHeight - innerHeight);
+      const pOut = (scrollY - tf.offsetTop) / (tf.offsetHeight - innerHeight);
+      wrap.current!.style.opacity = String(clamp((pIn - 0.6) / 0.08) * (1 - clamp(pOut / 0.02)));
       const p = (scrollY - zone.offsetTop) / (zone.offsetHeight - innerHeight);
       const next = Math.round(Math.max(0, Math.min(1, (p - 0.6) / 0.3)) * 200) / 200;
       setG((v) => (v === next ? v : next));
@@ -39,7 +48,7 @@ function GatheringSpecimen() {
     return () => removeEventListener("scroll", on);
   }, []);
   return (
-    <div data-spec className="opacity-0">
+    <div ref={wrap} data-spec className="opacity-0">
       <Specimen gather={g} />
     </div>
   );
@@ -108,7 +117,6 @@ export default function Universos({ fonts }: { fonts: string }) {
         .fromTo(cl1, { width: 0 }, { ...cl1To, duration: 0.12 }, 0.42)
         .to("[data-ink]", { opacity: 1, duration: 0.1, ease: "none" }, 0.5)
         .to("[data-cl='1']", { opacity: 0, scale: 0.9, duration: 0.05 }, 0.6)
-        .to("[data-spec]", { opacity: 1, duration: 0.08, ease: "none" }, 0.6)
         .fromTo("[data-corner]", { scale: 3, opacity: 0 }, { scale: 1, opacity: 0.6, duration: 0.12, stagger: 0.02, ease: "expo.out" }, 0.74)
         .fromTo("[data-t1-label]", { opacity: 0 }, { opacity: 0.5, duration: 0.08, stagger: 0.03 }, 0.8)
         .to({}, { duration: 0.01 }, 0.99);
@@ -128,7 +136,6 @@ export default function Universos({ fonts }: { fonts: string }) {
       const [cl3, cl3To] = typeLine(3);
       gsap
         .timeline({ scrollTrigger: { trigger: tf, start: "top top", end: "bottom bottom", scrub: 0.6, invalidateOnRefresh: true } })
-        .to("[data-spec]", { opacity: 0, duration: 0.02, ease: "none" }, 0)
         .to("[data-cl='2']", { opacity: 1, duration: 0.01 }, 0)
         .fromTo(cl2, { width: 0 }, { ...cl2To, duration: 0.04 }, 0.003)
         .to("[data-cl='2']", { opacity: 0, duration: 0.012 }, 0.051)
@@ -345,6 +352,11 @@ export default function Universos({ fonts }: { fonts: string }) {
           </div>
         </div>
       </section>
+
+      {/* ============================== LAB: the live experiments, as on the current site */}
+      <div className="bg-[#0b0a09] font-sans text-[#ece6da] [--accent:#c9a25a] [--muted:#8d867b]">
+        <Lab t={dictionaries.pt} />
+      </div>
 
       <section id="fim" className="u-fim relative flex min-h-svh flex-col justify-between px-5 pb-6 pt-24 font-[family-name:var(--u-home)] md:px-8">
         <p data-fim-in className="font-[family-name:var(--u-jet)] text-[0.75rem] opacity-50">
