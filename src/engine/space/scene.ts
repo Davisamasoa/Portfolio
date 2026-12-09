@@ -341,8 +341,8 @@ export function createSpace(o: SpaceOptions): SpaceController {
     let k = 0;
     const labels = o.labels();
     fwd.set(0, 0, -1).applyQuaternion(camera.quaternion);
-    // The constellation shows only around the about station
-    constellation?.update(time, dt, frame.litTech, Math.max(0, 1 - Math.abs(frame.t - aboutT) / 0.6) ** 2);
+    // The constellation shows only around the about station, and not on tall (phone) screens
+    constellation?.update(time, dt, frame.litTech, camera.aspect < 0.8 ? 0 : Math.max(0, 1 - Math.abs(frame.t - aboutT) / 0.6) ** 2);
     // Past the last portal (about, contact) the whole line of them stays in sight
     const far = Math.min(1, Math.max(0, frame.t - portals.length + 0.5)) * 110;
     for (let i = 0; i < portals.length; i++) {
