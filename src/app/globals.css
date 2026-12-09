@@ -8,7 +8,7 @@
 
 /*
  * Atmosphere. The page starts as dark stone; each chapter sets these four
- * values and the stage fades between them (src/components/experience/stage.tsx).
+ * values and the stage fades between them.
  */
 @property --bg {
   syntax: "<color>";
