@@ -42,40 +42,27 @@ export function About({ id = "sobre" }: { id?: string }) {
         <img className="about-photo" src={profile.photo} alt={m.photoAlt} width={96} height={120} loading="lazy" decoding="async" />
         <span>Sobre mim</span>
       </div>
-      <h2 id={`${id}-title`} className="outro-title about-title">
+      <h2 id={`${id}-title`} className="outro-title">
         {m.title}.
       </h2>
-      {/* One column, as wide as the bio: the rows below are justified to its edges */}
-      <div className="about-col">
-        <div className="about-bio">
-          <p className="outro-text">{m.bio}</p>
-          <p className="outro-text">{m.bio2}</p>
-          <p className="outro-text">{m.bio3}</p>
-        </div>
-        <dl className="about-rows">
-          <div>
-            <dt>{m.study.title}</dt>
-            <dd>
-              <b>{m.study.course}</b>, UFOP
-            </dd>
-            <dd className="about-since">
-              {m.study.sinceLabel} {m.study.since}, {m.study.codeLabel} {m.study.code}
-            </dd>
-          </div>
-          {[m.person.now].map((r) => (
-            <div key={r.title}>
-              <dt>{r.title}</dt>
-              <dd>{r.text}</dd>
-            </div>
-          ))}
-        </dl>
-        <AboutStacks
-          projects={t.work.projects.map((p) => ({ slug: p.slug, name: p.name, stack: p.stack }))}
-          title={m.stacks.title}
-          hint={m.stacks.hint}
-          usedIn={m.stacks.usedIn}
-        />
-      </div>
+      <p className="outro-text">
+        {m.bio} {m.bio2} {m.bio3}
+      </p>
+      <ul className="outro-links about-facts">
+        <li>
+          {m.study.course}, UFOP
+        </li>
+        <li>
+          {m.study.sinceLabel} {m.study.since}
+        </li>
+        <li>{m.person.now.text}</li>
+      </ul>
+      <AboutStacks
+        projects={t.work.projects.map((p) => ({ slug: p.slug, name: p.name, stack: p.stack }))}
+        title={m.stacks.title}
+        hint={m.stacks.hint}
+        usedIn={m.stacks.usedIn}
+      />
     </section>
   );
 }
