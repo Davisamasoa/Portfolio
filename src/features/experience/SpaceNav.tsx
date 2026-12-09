@@ -22,11 +22,15 @@ export function SpaceNav({ current, fallback, onGo }: { current: Section; fallba
   // The highlight slides to the current section
   useLayoutEffect(() => {
     const place = () => {
+      const nav = pill.current?.parentElement;
       const a = list.current?.querySelector<HTMLElement>(`[data-id="${current}"]`);
-      if (!a || !pill.current) return;
-      pill.current.style.width = `${a.offsetWidth}px`;
-      pill.current.style.height = `${a.offsetHeight}px`;
-      pill.current.style.transform = `translate(${a.offsetLeft}px, ${a.offsetTop}px)`;
+      if (!a || !nav || !pill.current) return;
+      // Measured from the nav's padding box, where the highlight is positioned
+      const n = nav.getBoundingClientRect();
+      const r = a.getBoundingClientRect();
+      pill.current.style.width = `${r.width}px`;
+      pill.current.style.height = `${r.height}px`;
+      pill.current.style.transform = `translate(${r.left - n.left - nav.clientLeft}px, ${r.top - n.top - nav.clientTop}px)`;
     };
     place();
     window.addEventListener("resize", place);

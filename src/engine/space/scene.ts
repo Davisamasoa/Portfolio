@@ -252,7 +252,9 @@ export function createSpace(o: SpaceOptions): SpaceController {
         tmp.set(p.group.position.x, p.group.position.y - p.radius * 1.22, p.group.position.z).project(camera);
         const focus = (i === seg && u < APPROACH + 0.12) || (u < 0.3 && i > seg && i <= seg + 2);
         const show = visible && focus && tmp.z < 1 && d > 4 && near < 0.25 ? Math.min(1, Math.max(0, (40 - d) / 14)) : 0;
-        label.style.transform = `translate3d(${((tmp.x * 0.5 + 0.5) * w).toFixed(1)}px, ${((-tmp.y * 0.5 + 0.5) * h).toFixed(1)}px, 0) translate(-50%, 0)`;
+        // Kept clear of the floating nav at the bottom
+        const ly = Math.min((-tmp.y * 0.5 + 0.5) * h, h - 150);
+        label.style.transform = `translate3d(${((tmp.x * 0.5 + 0.5) * w).toFixed(1)}px, ${ly.toFixed(1)}px, 0) translate(-50%, 0)`;
         label.style.opacity = show.toFixed(3);
         label.toggleAttribute("data-ready", i === seg && Math.abs(u - APPROACH) < 0.15 && di < 0);
         label.style.visibility = show > 0.02 ? "visible" : "hidden";
