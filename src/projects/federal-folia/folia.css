@@ -24,15 +24,15 @@
 .ffu-sticker-a { top: 9%; left: 7%; background: #fabf0a; color: #141414; rotate: -6deg; }
 .ffu-sticker-b { top: 16%; right: 8%; background: #ff3060; color: #f2e9be; rotate: 5deg; }
 .ffu-title { margin: 4vh 0 0; max-width: 21ch; text-align: center; font-size: clamp(2.1rem, 4.6vw, 4.8rem); color: #fabf0a; text-shadow: 4px 4px 0 #141414; }
-.ffu-deck-wrap { position: relative; padding: 10vh 0 16vh; background: #7a1fc0; border-top: 3px solid #141414; border-bottom: 3px solid #141414; }
+.ffu-deck-wrap { position: relative; padding: clamp(48px, 7vh, 80px) 0 clamp(64px, 9vh, 110px); background: #7a1fc0; border-top: 3px solid #141414; border-bottom: 3px solid #141414; }
 .ffu-deck { position: relative; height: min(62vh, 560px); display: grid; place-items: center; }
 .ffu-poster { position: absolute; height: 100%; aspect-ratio: 864 / 1080; object-fit: cover; border: 3px solid #141414; border-radius: 12px; box-shadow: 8px 8px 0 #141414; will-change: transform; transition: scale 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
 .ffu-poster:hover { scale: 1.06; z-index: 9 !important; }
-.ffu-story { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; padding: 14vh clamp(20px, 5vw, 72px); }
+.ffu-story { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; padding: clamp(56px, 8vh, 96px) clamp(20px, 5vw, 72px); }
 .ffu-card { padding: 26px 26px 30px; border: 3px solid #141414; border-radius: 16px; box-shadow: 8px 8px 0 #141414; }
 .ffu-card-label { margin: 0 0 14px; font-weight: 900; font-stretch: 62%; font-variation-settings: "wght" 900, "wdth" 62; text-transform: uppercase; font-size: 34px; line-height: 0.9; }
 .ffu-card p { margin: 0; font-size: 16px; line-height: 1.55; font-weight: 500; }
-.ffu-list-wrap { padding: 0 clamp(20px, 5vw, 72px) 14vh; }
+.ffu-list-wrap { padding: 0 clamp(20px, 5vw, 72px) clamp(56px, 8vh, 96px); }
 .ffu-list-wrap .ffu-display { margin: 0 0 28px; font-size: clamp(2.8rem, 8vw, 7.5rem); color: #f2e9be; }
 .ffu-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .ffu-list li { display: flex; align-items: center; gap: 16px; padding: 18px 22px; background: #f2e9be; color: #141414; border: 3px solid #141414; border-radius: 14px; box-shadow: 5px 5px 0 #141414; font-size: clamp(16px, 1.6vw, 21px); font-weight: 700; }

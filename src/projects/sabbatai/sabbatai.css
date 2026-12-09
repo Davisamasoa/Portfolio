@@ -31,8 +31,7 @@
   grid-template-columns: repeat(12, minmax(0, 1fr));
   align-items: center;
   gap: var(--g);
-  min-height: 110svh;
-  padding: 10vh var(--g);
+  padding: clamp(56px, 8vh, 96px) var(--g);
   border-bottom: 1px solid #141414;
 }
 .sbu-chapter .sbu-frame { grid-column: 1 / span 6; width: min(100%, 70vh); justify-self: center; }
@@ -43,7 +42,7 @@
 .sbu-body { margin: 0; max-width: 40ch; font-size: 17px; line-height: 1.6; color: #c8c8c6; }
 .sbu-list { list-style: none; margin: 0; padding: 0; }
 .sbu-list li { padding: 14px 0; border-top: 1px solid #262626; font-size: 17px; line-height: 1.4; }
-.sbu-table { padding: 16vh var(--g) 10vh; }
+.sbu-table { padding: clamp(64px, 9vh, 110px) var(--g) clamp(64px, 8vh, 96px); }
 .sbu-cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1px; margin: 28px 0 56px; padding: 0; list-style: none; background: #262626; border: 1px solid #262626; }
 .sbu-cells li { display: grid; grid-template-rows: auto 1fr auto; aspect-ratio: 1; padding: 14px; background: #000; transition-property: opacity, transform, background-color; }
 .sbu-cells li:hover { background: #f4f4f2; color: #000; }
