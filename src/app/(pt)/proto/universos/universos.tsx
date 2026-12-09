@@ -11,8 +11,7 @@ import { SystemWindow } from "./niv/SystemWindow";
 import { StatusScreen } from "./niv/StatusScreen";
 import { GateScreen } from "./niv/GateScreen";
 import "./niv/niveling.css";
-import { Lab } from "@/components/experience/lab";
-import { dictionaries } from "@/content";
+import { FlowLab, WeightLab } from "@/components/experience/lab";
 import Home, { CodeLine, projects, type Face } from "./Home";
 
 /* ------------------------------------------------------------------ data */
@@ -321,7 +320,7 @@ export default function Universos({ fonts }: { fonts: string }) {
       {/* ============================== SOBRE: back on paper, who built the three */}
       <section id="sobre" className="u-fim relative px-5 pb-24 pt-28 md:px-8">
         <p data-sobre-in className="font-[family-name:var(--u-jet)] text-[0.75rem] opacity-50">
-          {"// quem escreveu os três"}
+          {"// sobre.tsx"}
         </p>
         <div className="mt-8 grid gap-10 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-16">
           <figure data-sobre-in className="relative aspect-square w-full max-w-[460px] overflow-hidden rounded-lg bg-[#ddd8cd]">
@@ -332,7 +331,7 @@ export default function Universos({ fonts }: { fonts: string }) {
           </figure>
           <div>
             <h2 data-sobre-in className="max-w-[16ch] text-[clamp(2.2rem,5.5vw,5rem)] font-[700] leading-[0.92] tracking-[-0.04em] [font-variation-settings:'wdth'_80,'opsz'_96]">
-              Entre a lógica e a arte.
+              Quem escreveu os três.
             </h2>
             <p data-sobre-in className="mt-6 max-w-[34rem] text-[1.05rem] leading-relaxed opacity-80">
               Sou Davi Machado. Estudo Ciência da Computação na UFOP e programo desde 2021. Cuido de tudo num projeto, da estrutura do código ao último detalhe de movimento, e você fala direto comigo do início ao fim.
@@ -354,9 +353,25 @@ export default function Universos({ fonts }: { fonts: string }) {
       </section>
 
       {/* ============================== LAB: the live experiments, as on the current site */}
-      <div className="bg-[#0b0a09] font-sans text-[#ece6da] [--accent:#c9a25a] [--muted:#8d867b]">
-        <Lab t={dictionaries.pt} />
-      </div>
+      <section id="lab" className="bg-[#0f1115] px-5 py-24 font-sans text-[#e6e6e6] md:px-8 md:py-32">
+        <p className="font-[family-name:var(--u-jet)] text-[0.75rem] text-[#6b7280]">{"// lab: experimentos vivos, feitos para este site. Mexa neles."}</p>
+        <div className="mt-14 grid gap-16 md:grid-cols-12 md:gap-x-8">
+          <figure className="md:col-span-12">
+            <WeightLab word="lógica arte" />
+            <figcaption className="mt-3 font-[family-name:var(--u-jet)] text-[0.75rem]">
+              <span className="tk-n">01</span> <b className="font-normal">Peso.</b>{" "}
+              <span className="text-[#8b93a1]">A Geist é uma fonte variável. Aqui, o peso de cada letra responde à distância do cursor.</span>
+            </figcaption>
+          </figure>
+          <figure className="md:col-span-12">
+            <FlowLab />
+            <figcaption className="mt-3 font-[family-name:var(--u-jet)] text-[0.75rem]">
+              <span className="tk-n">02</span> <b className="font-normal">Fluxo.</b>{" "}
+              <span className="text-[#8b93a1]">Partículas seguindo um campo de ruído. Toque para gerar outro campo.</span>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
 
       <section id="fim" className="u-fim relative flex min-h-svh flex-col justify-between px-5 pb-6 pt-24 font-[family-name:var(--u-home)] md:px-8">
         <p data-fim-in className="font-[family-name:var(--u-jet)] text-[0.75rem] opacity-50">

@@ -6,7 +6,7 @@ import { createOre, type Ore } from "@/lib/ore";
 import { reducedMotion } from "@/lib/motion";
 
 /** 01: each letter's weight follows the distance to the pointer. */
-function WeightLab({ word }: { word: string }) {
+export function WeightLab({ word }: { word: string }) {
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -75,7 +75,7 @@ function WeightLab({ word }: { word: string }) {
 }
 
 /** 02: particles riding a noise field. */
-function FlowLab() {
+export function FlowLab() {
   const canvas = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
