@@ -5,7 +5,7 @@
  */
 import * as THREE from "three";
 import type { PortalConfig, PortalPlacement } from "../../core/types";
-import { APPROACH, arcLift, arcPose, diveTarget, sectionProgress, segmentAt, viewAt, type CameraPose, type Journey, type Vec3 } from "../path";
+import { APPROACH, arcLift, arcPose, diveTarget, sectionProgress, segmentAt, stations, viewAt, type CameraPose, type Journey, type Vec3 } from "../path";
 import { createPortal, type PortalHandle } from "../portals/factory";
 import { makeConstellation, type ConstellationItem } from "./constellation";
 import { makeSun } from "./sun";
@@ -202,29 +202,58 @@ export function createSpace(o: SpaceOptions): SpaceController {
   const constellation = o.constellation?.length ? makeConstellation(o.constellation, portals.map((p) => p.group.position), dpr) : null;
   if (constellation) scene.add(constellation.group);
   const aboutT = sectionProgress(o.journey, "sobre");
-  // The sun is in every place but inside a portal. It keeps to the upper right of the view
-  // and follows the camera's turns with a lag, so it drifts across the sky instead of
-  // vanishing behind the viewer during a flight
+  // The sun is a fixed place in the sky, very far away: the camera turning moves it across
+  // the screen like anything else out there. Each part of the site has its own sky
+  // (the stations look in very different ways); scrolling turns smoothly from one to the
+  // next, and a jump fades it out and back in
   const sun = makeSun();
   // Its own pass, after the bent background and before the portals: the lensing would
   // otherwise tear it every time a portal crosses it
   const sunScene = new THREE.Scene();
   sunScene.add(sun.mesh);
-  const sunSmooth = new THREE.Vector3();
   let sunFade = 1;
-  // The sun's place on screen: an anchor it is pulled back to by a soft spring, pushed by
-  // the camera's turns (it lags them, as something far away seems to) and the pointer
-  const sunPos = new THREE.Vector2(0.74, 0.6);
-  const sunVel = new THREE.Vector2();
-  const prevQuat = new THREE.Quaternion();
-  const turn = new THREE.Vector3();
-  let sunReady = false;
+  const skyDir = (pose: CameraPose, x: number, y: number) => {
+    const f = new THREE.Vector3(...pose.target).sub(new THREE.Vector3(...pose.position)).normalize();
+    const r = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize();
+    const u = new THREE.Vector3().crossVectors(r, f);
+    const tv = Math.tan(THREE.MathUtils.degToRad(24));
+    return f.addScaledVector(r, x * tv * 1.6).addScaledVector(u, y * tv).normalize();
+  };
+  const st = stations(o.journey);
+  const sunSky = [
+    // Ahead and high to the right of the flight along the portals
+    { t: o.journey.length, dir: skyDir(viewAt(o.journey, 0), 0.45, 0.4) },
+    { t: aboutT, dir: skyDir(st.about, 0.72, 0.6) },
+    { t: sectionProgress(o.journey, "contato"), dir: skyDir(st.contact, 0.72, 0.6) },
+  ];
+  const sunDir = new THREE.Vector3();
+  const sunAt = (t: number) => {
+    if (t <= sunSky[0].t) return sunDir.copy(sunSky[0].dir);
+    let i = 0;
+    while (i < sunSky.length - 2 && t > sunSky[i + 1].t) i++;
+    const k = smoothK(Math.min(1, Math.max(0, (t - sunSky[i].t) / (sunSky[i + 1].t - sunSky[i].t))));
+    return sunDir.copy(sunSky[i].dir).lerp(sunSky[i + 1].dir, k).normalize();
+  };
   const tint = new THREE.Vector3(255, 170, 90);
   const tintS = tint.clone();
   let tintA = 0;
   let tintAS = 0;
   const colors = o.portals.map(({ config }) => new THREE.Color(config.color).multiplyScalar((config.intensity ?? 0.7) * 0.11));
-  const loader = new THREE.TextureLoader();
+  // Images are decoded off the main thread and sent to the GPU as soon as they arrive,
+  // while the portal is still far: decoding or uploading on first sight stalls a frame
+  const bitmaps = new THREE.ImageBitmapLoader().setOptions({ imageOrientation: "flipY", premultiplyAlpha: "none" });
+  const loader = {
+    load(src: string, onLoad: (tex: THREE.Texture) => void) {
+      bitmaps.load(src, (bmp) => {
+        const tex = new THREE.Texture(bmp as unknown as HTMLImageElement);
+        tex.flipY = false;
+        tex.needsUpdate = true;
+        tex.addEventListener("dispose", () => bmp.close());
+        onLoad(tex);
+        renderer.initTexture(tex);
+      });
+    },
+  };
 
   // Rig state: the camera eases towards the journey pose; the pointer adds a small offset
   const pos = new THREE.Vector3(...start);
@@ -372,31 +401,7 @@ export function createSpace(o: SpaceOptions): SpaceController {
     constellation?.update(time, dt, frame.litTech, camera.aspect < 0.8 ? 0 : aboutK);
     // A jump between sections fades the sun out, moves it while unseen, and fades it back in
     sunFade += ((jump ? 0 : 1) - sunFade) * (1 - Math.exp(-dt * (jump ? 6 : 2.2)));
-    // Pinned to the view: the sun is so far away that it holds its place in the sky while
-    // the camera flies past the portals (any lag reads as a jerk when the camera turns)
-    // Set in screen terms, so the zoom that comes with speed doesn't slide it either
-    const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    if (!sunReady) {
-      prevQuat.copy(quat);
-      sunReady = true;
-    }
-    // How far the view turned this frame, in screen units (no bank)
-    turn.set(0, 0, -1).applyQuaternion(quat).applyQuaternion(prevQuat.invert());
-    prevQuat.copy(quat);
-    const kx = dt > 0 ? (-turn.x / tv / camera.aspect) / dt : 0;
-    const ky = dt > 0 ? (-turn.y / tv) / dt : 0;
-    const drift = o.reducedMotion ? 0 : 1;
-    const ax = 0.74 + Math.sin(time * 0.07) * 0.03 * drift - ptr.x * 0.025;
-    const ay = 0.6 + Math.sin(time * 0.05 + 1.3) * 0.025 * drift + ptr.y * 0.02;
-    // A critically damped spring towards the anchor, nudged by the turn: smooth, never a jerk
-    const stiff = 9, damp = 2 * Math.sqrt(stiff);
-    sunVel.x += ((ax - sunPos.x) * stiff - sunVel.x * damp + THREE.MathUtils.clamp(kx, -4, 4) * 0.9) * dt;
-    sunVel.y += ((ay - sunPos.y) * stiff - sunVel.y * damp + THREE.MathUtils.clamp(ky, -4, 4) * 0.9) * dt;
-    sunPos.addScaledVector(sunVel, dt);
-    sunPos.set(THREE.MathUtils.clamp(sunPos.x, 0.45, 0.92), THREE.MathUtils.clamp(sunPos.y, 0.35, 0.85));
-    if (sunFade < 0.05) sunVel.set(0, 0);
-    sunSmooth.set(sunPos.x * tv * camera.aspect, sunPos.y * tv, -1).normalize().applyQuaternion(camera.quaternion);
-    sun.update(camera, sunSmooth, time, (1 - near) * sunFade, tv / Math.tan(THREE.MathUtils.degToRad(24)));
+    sun.update(camera, sunAt(vt), time, (1 - near) * sunFade);
     // Past the last portal (about, contact) the whole line of them stays in sight
     const far = Math.min(1, Math.max(0, frame.t - portals.length + 0.5)) * 110;
     for (let i = 0; i < portals.length; i++) {
@@ -405,7 +410,7 @@ export function createSpace(o: SpaceOptions): SpaceController {
       const ahead = rel.subVectors(p.group.position, pos).dot(fwd);
       const visible = (d < 150 + far || (litK[i] > 0.01 && d < 280)) && ahead > -3;
       p.group.visible = visible;
-      if (d < 110 || i <= seg + 2) p.load(loader);
+      if (d < 170 || i <= seg + 2) p.load(loader);
       const pn = i === di ? near : 0;
       // Lit from outside: these portals reach further and glow, the others step back
       const lit = frame.lit.length ? (frame.lit.includes(i) ? 1 : -1) : 0;

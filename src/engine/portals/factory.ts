@@ -38,11 +38,16 @@ function seeded(seed: number) {
   };
 }
 
+/** Where a portal gets its images: anything that loads a URL into a texture. */
+export interface ImageSource {
+  load: (src: string, onLoad: (tex: THREE.Texture) => void) => unknown;
+}
+
 export interface PortalHandle {
   group: THREE.Group;
   surface: THREE.Mesh;
   radius: number;
-  load: (loader: THREE.TextureLoader) => void;
+  load: (loader: ImageSource) => void;
   update: (camera: THREE.Camera, time: number, opts: { near: number; hover: number; opacity: number; live: boolean; focus: number }) => void;
   dispose: () => void;
 }
@@ -144,7 +149,7 @@ export function createPortal(cfg: PortalConfig, place: PortalPlacement, pixelRat
   let cloudMat: THREE.ShaderMaterial | null = null;
   let cloud: THREE.Points | null = null;
   let cloudShapes = 1;
-  const load = (loader: THREE.TextureLoader) => {
+  const load = (loader: ImageSource) => {
     if (loaded) return;
     loaded = true;
     if (cfg.cloud) {
@@ -240,7 +245,8 @@ export function createPortal(cfg: PortalConfig, place: PortalPlacement, pixelRat
     const behind = camera.position.z < group.position.z - 0.5 ? 1 : 0.35;
     face += (behind - face) * 0.06;
     group.quaternion.slerpQuaternions(id, look, face * (1 - o.near));
-    if (o.live) uniforms.uTime.value = time;
+    // The clocks always run: a clock frozen while far would jump when it came back to life
+    uniforms.uTime.value = time;
     local.copy(camera.position);
     surface.worldToLocal(local);
     uniforms.uCam.value.copy(local);
@@ -250,10 +256,10 @@ export function createPortal(cfg: PortalConfig, place: PortalPlacement, pixelRat
     uniforms.uOpacity.value = o.opacity;
     const s = 1 + uniforms.uHover.value * 0.035;
     surface.scale.setScalar(s);
-    if (o.live) pointsMat.uniforms.uTime.value = time;
+    pointsMat.uniforms.uTime.value = time;
     pointsMat.uniforms.uOpacity.value = o.opacity * (1 - o.near) * (0.55 + 0.45 * o.focus);
     if (cloudMat) {
-      if (o.live) {
+      {
         cloudMat.uniforms.uTime.value = time;
         // Hold each shape, then morph into the next
         const ph = time / 6;
