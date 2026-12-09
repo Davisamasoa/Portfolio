@@ -54,7 +54,7 @@ const pt = {
   locale: "pt" as Locale,
   htmlLang: "pt-BR",
   meta: {
-    title: "Davi Machado | Desenvolvedor criativo",
+    title: "Davi Machado, desenvolvedor criativo",
     description:
       "Davi Machado, desenvolvedor criativo em Ouro Preto, MG. Sites, aplicações web e experiências interativas onde a lógica do código vira experiência.",
   },
@@ -281,7 +281,7 @@ const en: Dictionary = {
   locale: "en",
   htmlLang: "en",
   meta: {
-    title: "Davi Machado | Creative developer",
+    title: "Davi Machado, creative developer",
     description:
       "Davi Machado, creative developer in Ouro Preto, Brazil. Websites, web apps and interactive experiences where the logic of code becomes experience.",
   },

@@ -20,6 +20,6 @@ export function fromContent(slug: string): Base {
     content: { line: p.line, challenge: p.challenge, solution: p.solution, result: p.result },
     stack: p.stack,
     links: p.links,
-    seo: { title: `${p.name} | Davi Machado`, description: p.line, image: p.image },
+    seo: { title: `${p.name}, por Davi Machado`, description: p.line, image: p.image },
   };
 }
