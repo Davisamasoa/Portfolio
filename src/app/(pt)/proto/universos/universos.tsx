@@ -12,7 +12,8 @@ import { StatusScreen } from "./niv/StatusScreen";
 import { GateScreen } from "./niv/GateScreen";
 import "./niv/niveling.css";
 import { FlowLab, WeightLab } from "@/components/experience/lab";
-import Home, { CodeLine, projects, type Face } from "./Home";
+import { CodeLine, projects, type Face } from "./Home";
+import Hero from "./Hero";
 
 /* ------------------------------------------------------------------ data */
 
@@ -25,22 +26,14 @@ const skills = [
 ];
 const byFace = Object.fromEntries(projects.map((p) => [p.face, p])) as Record<Face, (typeof projects)[number]>;
 
-/* The Sabbatai specimen gathers from dust as its code line compiles: only this wrapper re-renders on scroll. */
+/* The Sabbatai specimen: alive from the opening until the Folia starts. */
 function GatheringSpecimen() {
-  const [g, setG] = useState(0);
   const wrap = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const zone = document.querySelector<HTMLElement>("[data-t1]")!;
     const tf = document.querySelector<HTMLElement>("[data-tf]")!;
-    const clamp = (v: number) => Math.max(0, Math.min(1, v));
     const on = () => {
-      /* visible only from the Sabbatai code line until the Folia one starts */
-      const pIn = (scrollY - zone.offsetTop) / (zone.offsetHeight - innerHeight);
       const pOut = (scrollY - tf.offsetTop) / (tf.offsetHeight - innerHeight);
-      wrap.current!.style.opacity = String(clamp((pIn - 0.6) / 0.08) * (1 - clamp(pOut / 0.02)));
-      const p = (scrollY - zone.offsetTop) / (zone.offsetHeight - innerHeight);
-      const next = Math.round(Math.max(0, Math.min(1, (p - 0.6) / 0.3)) * 200) / 200;
-      setG((v) => (v === next ? v : next));
+      wrap.current!.style.opacity = String(1 - Math.max(0, Math.min(1, pOut / 0.02)));
     };
     on();
     addEventListener("scroll", on, { passive: true });
@@ -48,18 +41,16 @@ function GatheringSpecimen() {
   }, []);
   return (
     <div ref={wrap} data-spec className="opacity-0">
-      <Specimen gather={g} />
+      <Specimen />
     </div>
   );
 }
 
 export default function Universos({ fonts }: { fonts: string }) {
   const root = useRef<HTMLDivElement>(null);
-  const [face, setFace] = useState<Face | null>(null);
   const [u, setU] = useState<U>("home");
   const [sabPlay, setSabPlay] = useState(false);
   const [refused, setRefused] = useState(0);
-  const [run, setRun] = useState(0);
 
   useEffect(() => {
     const el = root.current!;
@@ -105,20 +96,6 @@ export default function Universos({ fonts }: { fonts: string }) {
         const len = t.textContent!.length;
         return [t, { width: () => t.scrollWidth, ease: `steps(${len})` }] as const;
       };
-
-      /* 1. Home -> Sabbatai: the page steps aside, the next component is typed, and it compiles into ore. */
-      const [cl1, cl1To] = typeLine(1);
-      gsap
-        .timeline({ scrollTrigger: { trigger: t1, start: "top top", end: "bottom bottom", scrub: 0.6, invalidateOnRefresh: true } })
-        /* the home holds a while before stepping aside */
-        .to("[data-home-all]", { y: -60, opacity: 0, duration: 0.12, ease: "power2.in" }, 0.3)
-        .to("[data-cl='1']", { opacity: 1, duration: 0.03 }, 0.4)
-        .fromTo(cl1, { width: 0 }, { ...cl1To, duration: 0.12 }, 0.42)
-        .to("[data-ink]", { opacity: 1, duration: 0.1, ease: "none" }, 0.5)
-        .to("[data-cl='1']", { opacity: 0, scale: 0.9, duration: 0.05 }, 0.6)
-        .fromTo("[data-corner]", { scale: 3, opacity: 0 }, { scale: 1, opacity: 0.6, duration: 0.12, stagger: 0.02, ease: "expo.out" }, 0.74)
-        .fromTo("[data-t1-label]", { opacity: 0 }, { opacity: 0.5, duration: 0.08, stagger: 0.03 }, 0.8)
-        .to({}, { duration: 0.01 }, 0.99);
 
       /* Sabbatai -> Folia -> Niveling, in one pinned stage. */
       const logo = el.querySelector<HTMLElement>("[data-t2-logo]")!;
@@ -220,27 +197,7 @@ export default function Universos({ fonts }: { fonts: string }) {
       </header>
 
       {/* ============================== HOME: code that compiles into the page, then the first project */}
-      <section id="topo" data-t1 className="relative h-[360vh]">
-        <div className="u-hero sticky top-0 h-svh min-h-[560px] overflow-hidden" data-face={face ?? undefined}>
-          <div data-home-all className="absolute inset-0">
-            <Home key={run} setFace={setFace} onReplay={() => setRun((r) => r + 1)} />
-          </div>
-          <div data-ink className="pointer-events-none absolute inset-0 bg-[#0a0a0a] opacity-0" />
-          <CodeLine n={1} name="Sabbatai" />
-
-          {/* the viewer the dust gathers in */}
-          <div data-specimen="ore" data-frame="frame-t1" className="pointer-events-none absolute inset-x-5 bottom-[18%] top-[18%] text-[#f4f4f2] md:inset-x-[22%]">
-            <div id="frame-t1" className="absolute inset-0" />
-            {["left-0 top-0 border-l border-t", "right-0 top-0 border-r border-t", "bottom-0 left-0 border-b border-l", "bottom-0 right-0 border-b border-r"].map((c) => (
-              <span key={c} data-corner className={`absolute size-3 border-current opacity-0 ${c}`} />
-            ))}
-            <span data-t1-label className="sb-label absolute left-4 top-3 opacity-0">Specimen 00</span>
-            <span data-t1-label className="sb-label absolute right-4 top-3 opacity-0">Raw ore</span>
-            <span data-t1-label className="sb-label absolute bottom-3 left-4 opacity-0">Commodity advisory</span>
-            <span data-t1-label className="sb-label absolute bottom-3 right-4 opacity-0">Sabbatai</span>
-          </div>
-        </div>
-      </section>
+      <Hero />
 
       {/* ============================== 01 SABBATAI */}
       <div id="sabbatai" className="sb relative h-[200vh]">
@@ -425,6 +382,19 @@ const css = `
 .u-hero[data-face="sabbatai"] .u-name { font-family: var(--u-sabsans); font-weight: 300; font-variation-settings: normal; }
 .u-hero[data-face="folia"] .u-name { font-family: var(--u-archivo); font-weight: 900; font-stretch: 62%; font-variation-settings: "wght" 900, "wdth" 62; text-transform: uppercase; color: #fabf0a; text-shadow: .04em .04em 0 #141414; }
 .u-hero[data-face="niveling"] .u-name { font-family: var(--u-chakra); text-transform: uppercase; text-shadow: 0 0 40px #5b8cff88; }
+
+/* Hero */
+.u-heroname { font-family: var(--u-home); font-weight: 700; font-size: clamp(3.4rem, 7.2vw, 8.5rem); letter-spacing: -0.045em; font-variation-settings: 'wdth' 78, 'opsz' 96; color: #111; }
+.u-cap { font: 500 11px/1.3 var(--u-plex); letter-spacing: .04em; text-transform: uppercase; color: #111; }
+.u-cap b { font-weight: 500; opacity: .45; margin-right: .5em; }
+.u-cap i { font-style: normal; opacity: .5; margin-left: .5em; }
+@media (max-width: 767px) { .u-cap i { display: none; } }
+@keyframes u-up { to { transform: translateY(-50%); } }
+@keyframes u-down { from { transform: translateY(-50%); } to { transform: translateY(0); } }
+@keyframes u-xp { 0% { width: 8%; } 70%, 100% { width: 92%; } }
+@keyframes u-wob { 0%, 100% { transform: translate(-50%,-50%) rotate(-6deg); } 50% { transform: translate(-50%,-52%) rotate(4deg); } }
+.u-wobble { animation: u-wob 5s ease-in-out infinite; }
+[data-slot] { cursor: pointer; }
 
 /* The editor */
 .tk-c { color: #6b7280; font-style: italic; } .tk-k { color: #c792ea; } .tk-f { color: #82aaff; } .tk-t { color: #f07178; }
