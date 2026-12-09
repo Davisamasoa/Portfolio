@@ -6,7 +6,7 @@ import { projects } from "@/projects/registry";
 import { Experience } from "./Experience";
 import { About, FallbackIndex, FallbackProject, Hero, Outro } from "./content";
 
-export const BASE_PATH = "/dimensoes";
+export const BASE_PATH = "/";
 export const projectPath = (slug: string) => `/projects/${slug}`;
 
 export function DimensionsPage({ initial }: { initial?: string }) {

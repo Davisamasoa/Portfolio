@@ -1,11 +1,6 @@
-import type { Metadata } from "next";
-import { DimensionsPage } from "@/features/experience/Page";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Davi Machado",
-  description: "Desenvolvedor criativo em Ouro Preto, MG. Cada projeto é uma dimensão própria.",
-};
-
+// The dimensions are the home now; old links land there
 export default function Page() {
-  return <DimensionsPage />;
+  redirect("/");
 }

@@ -44,6 +44,7 @@ export const UniverseLayer = forwardRef<UniverseLayerHandle, Props>(function Uni
     continued.current = false;
     tween.current?.kill();
     el.style.opacity = "1";
+    el.style.pointerEvents = "";
     scroller.current?.scrollTo(0, 0);
     const from = req.from;
     if (req.instant || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -104,8 +105,17 @@ export const UniverseLayer = forwardRef<UniverseLayerHandle, Props>(function Uni
   }));
 
   // An open request made before the layer mounted runs once it has
+  // The universe mounts as the dive starts, so it can load, but stays unseen until it opens:
+  // shown early, it covered the dive and then flashed when the opening ran
   useLayoutEffect(() => {
-    if (project) runOpen();
+    if (!project) return;
+    const el = root.current;
+    if (el && !pending.current) {
+      tween.current?.kill();
+      el.style.opacity = "0";
+      el.style.pointerEvents = "none";
+    }
+    runOpen();
   }, [project, runOpen]);
 
   useEffect(() => setScrollEl(scroller.current), [project]);

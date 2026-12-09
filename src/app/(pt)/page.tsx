@@ -1,6 +1,11 @@
-import { Site } from "@/components/site";
-import { dictionaries } from "@/content";
+import type { Metadata } from "next";
+import { DimensionsPage } from "@/features/experience/Page";
+
+export const metadata: Metadata = {
+  title: "Davi Machado",
+  description: "Desenvolvedor criativo em Ouro Preto, MG. Cada projeto é uma dimensão própria.",
+};
 
 export default function Page() {
-  return <Site t={dictionaries.pt} />;
+  return <DimensionsPage />;
 }
