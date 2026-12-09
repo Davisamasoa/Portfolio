@@ -5,7 +5,7 @@
  */
 import * as THREE from "three";
 import type { PortalConfig, PortalPlacement } from "../../core/types";
-import { APPROACH, arcLift, arcPose, diveTarget, sectionProgress, segmentAt, stations, viewAt, type CameraPose, type Journey, type Vec3 } from "../path";
+import { APPROACH, arcLift, arcPose, diveTarget, sectionProgress, segmentAt, viewAt, type CameraPose, type Journey, type Vec3 } from "../path";
 import { createPortal, type PortalHandle } from "../portals/factory";
 import { makeConstellation, type ConstellationItem } from "./constellation";
 import { makeSun } from "./sun";
@@ -202,38 +202,15 @@ export function createSpace(o: SpaceOptions): SpaceController {
   const constellation = o.constellation?.length ? makeConstellation(o.constellation, portals.map((p) => p.group.position), dpr) : null;
   if (constellation) scene.add(constellation.group);
   const aboutT = sectionProgress(o.journey, "sobre");
-  // The sun is a fixed place in the sky, very far away: the camera turning moves it across
-  // the screen like anything else out there. Each part of the site has its own sky
-  // (the stations look in very different ways); scrolling turns smoothly from one to the
-  // next, and a jump fades it out and back in
+  // The sun is a real place in the space, ahead and to the right of the line of portals:
+  // flying along it brings the sun closer (it grows), and every turn of the camera moves
+  // it across the view, or out of it (behind you at the contact station)
   const sun = makeSun();
   // Its own pass, after the bent background and before the portals: the lensing would
   // otherwise tear it every time a portal crosses it
   const sunScene = new THREE.Scene();
   sunScene.add(sun.mesh);
-  let sunFade = 1;
-  const skyDir = (pose: CameraPose, x: number, y: number) => {
-    const f = new THREE.Vector3(...pose.target).sub(new THREE.Vector3(...pose.position)).normalize();
-    const r = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize();
-    const u = new THREE.Vector3().crossVectors(r, f);
-    const tv = Math.tan(THREE.MathUtils.degToRad(24));
-    return f.addScaledVector(r, x * tv * 1.6).addScaledVector(u, y * tv).normalize();
-  };
-  const st = stations(o.journey);
-  const sunSky = [
-    // Ahead and high to the right of the flight along the portals
-    { t: o.journey.length, dir: skyDir(viewAt(o.journey, 0), 0.45, 0.4) },
-    { t: aboutT, dir: skyDir(st.about, 0.72, 0.6) },
-    { t: sectionProgress(o.journey, "contato"), dir: skyDir(st.contact, 0.72, 0.6) },
-  ];
-  const sunDir = new THREE.Vector3();
-  const sunAt = (t: number) => {
-    if (t <= sunSky[0].t) return sunDir.copy(sunSky[0].dir);
-    let i = 0;
-    while (i < sunSky.length - 2 && t > sunSky[i + 1].t) i++;
-    const k = smoothK(Math.min(1, Math.max(0, (t - sunSky[i].t) / (sunSky[i + 1].t - sunSky[i].t))));
-    return sunDir.copy(sunSky[i].dir).lerp(sunSky[i + 1].dir, k).normalize();
-  };
+  const sunPoint = new THREE.Vector3(30, 8, Math.min(-140, (o.portals.at(-1)?.placement.position[2] ?? -75) - 65));
   const tint = new THREE.Vector3(255, 170, 90);
   const tintS = tint.clone();
   let tintA = 0;
@@ -399,9 +376,7 @@ export function createSpace(o: SpaceOptions): SpaceController {
     // The constellation shows only around the about station, and not on tall (phone) screens
     const aboutK = Math.max(0, 1 - Math.abs(vt - aboutT) / 0.6) ** 2;
     constellation?.update(time, dt, frame.litTech, camera.aspect < 0.8 ? 0 : aboutK);
-    // A jump between sections fades the sun out, moves it while unseen, and fades it back in
-    sunFade += ((jump ? 0 : 1) - sunFade) * (1 - Math.exp(-dt * (jump ? 6 : 2.2)));
-    sun.update(camera, sunAt(vt), time, (1 - near) * sunFade);
+    sun.update(camera, sunPoint, time, 1 - near);
     // Past the last portal (about, contact) the whole line of them stays in sight
     const far = Math.min(1, Math.max(0, frame.t - portals.length + 0.5)) * 110;
     for (let i = 0; i < portals.length; i++) {

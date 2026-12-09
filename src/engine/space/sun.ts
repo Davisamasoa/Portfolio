@@ -1,6 +1,5 @@
 /**
- * A sun over the about station: warm, far away (it rides with the camera like the sky),
- * drawn into the background pass so the portals bend its light like everything behind them.
+ * The sun: a warm glow at a fixed place in the space, always facing the camera.
  */
 import * as THREE from "three";
 
@@ -47,17 +46,16 @@ export function makeSun() {
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
   mesh.frustumCulled = false;
   mesh.renderOrder = 1;
-  const DIST = 200;
-  const SIZE = 170;
+  // World units: the size it is out there, so it grows as the camera flies towards it
+  const SIZE = 110;
   return {
     mesh,
-    /** `dir` is a fixed world direction: the sun is infinitely far, so it never parallaxes. */
-    update(camera: THREE.Camera, dir: THREE.Vector3, time: number, fade: number, zoom = 1) {
+    update(camera: THREE.Camera, point: THREE.Vector3, time: number, fade: number) {
       mesh.visible = fade > 0.002;
       if (!mesh.visible) return;
-      mesh.position.copy(camera.position).addScaledVector(dir, DIST);
+      mesh.position.copy(point);
       mesh.quaternion.copy(camera.quaternion);
-      mesh.scale.setScalar(SIZE * zoom);
+      mesh.scale.setScalar(SIZE);
       mat.uniforms.uTime.value = time;
       mat.uniforms.uFade.value = fade;
     },
