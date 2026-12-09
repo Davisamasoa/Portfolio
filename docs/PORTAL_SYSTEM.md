@@ -17,7 +17,7 @@ Cada portal é montado por `src/engine/portals/factory.ts` a partir de `PortalCo
 Um portal é uma fenda no espaço, não uma moldura.
 
 - Abertura: um plano com um único shader (`shaders.ts`). O contorno vem de uma função de distância por forma; formas duras (arco, hexágono, retângulo) são arredondadas em direção a um rasgo, e o contorno é corroído por ruído em movimento (`edge`).
-- Interior: as imagens ficam numa profundidade atrás da superfície (interior mapping), com desfoque e redemoinho, e somem numa garganta escura perto da borda.
+- Interior: as imagens ficam numa profundidade atrás da superfície (interior mapping), em duotom da cor do projeto com um traço das cores reais, e somem numa garganta escura perto da borda. Todos os projetos usam a forma `circle`, a mesma linguagem do Sabbatai.
 - Borda: um filamento fino de luz curvada, que pisca e se quebra em trechos. Nada de aro neon.
 - Em volta: um vórtice de matéria tênue (`twist`, `spin`) e partículas sugadas em espiral até a borda (`inflow`).
 - Constelação (`space/constellation.ts`): cada tecnologia dos projetos vira uma estrela perto dos portais onde foi usada, ligada a eles por fios de luz; aparece perto da estação Sobre e acende com `frame.litTech`.

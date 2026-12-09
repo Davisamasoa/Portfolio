@@ -20,13 +20,14 @@ type Character = {
 };
 
 const VARIANTS: Record<PortalConfig["variant"], Character> = {
+  // One language for all: the round, steady tear of a black hole; they differ in pace and matter
   particles: { edge: 0.06, twist: 2.4, spin: 0.12, inflow: { count: 900, speed: 0.05, swirl: 2.6, squash: 1, size: 0.42 } },
-  poster: { edge: 0.16, twist: 1.6, spin: 0.22, inflow: { count: 420, speed: 0.09, swirl: 1.8, squash: 1, size: 0.6 } },
-  rift: { edge: 0.22, twist: 0.8, spin: 0.3, inflow: { count: 520, speed: 0.12, swirl: 0.8, squash: 1.35, size: 0.55 } },
-  lattice: { edge: 0.1, twist: 1.2, spin: 0.08, inflow: { count: 360, speed: 0.05, swirl: 1.2, squash: 1, size: 0.5 } },
-  editorial: { edge: 0.08, twist: 1.0, spin: 0.06, inflow: { count: 260, speed: 0.04, swirl: 0.9, squash: 1.2, size: 0.45 } },
-  organic: { edge: 0.2, twist: 1.9, spin: 0.15, inflow: { count: 380, speed: 0.07, swirl: 2.0, squash: 1, size: 0.6 } },
-  default: { edge: 0.12, twist: 1.6, spin: 0.14, inflow: { count: 400, speed: 0.07, swirl: 1.8, squash: 1, size: 0.5 } },
+  poster: { edge: 0.07, twist: 2.3, spin: 0.16, inflow: { count: 820, speed: 0.06, swirl: 2.4, squash: 1, size: 0.44 } },
+  rift: { edge: 0.07, twist: 2.0, spin: 0.18, inflow: { count: 820, speed: 0.07, swirl: 2.2, squash: 1, size: 0.44 } },
+  lattice: { edge: 0.05, twist: 2.5, spin: 0.1, inflow: { count: 760, speed: 0.045, swirl: 2.6, squash: 1, size: 0.42 } },
+  editorial: { edge: 0.05, twist: 2.6, spin: 0.09, inflow: { count: 760, speed: 0.04, swirl: 2.7, squash: 1, size: 0.42 } },
+  organic: { edge: 0.07, twist: 2.2, spin: 0.14, inflow: { count: 820, speed: 0.06, swirl: 2.4, squash: 1, size: 0.44 } },
+  default: { edge: 0.06, twist: 2.4, spin: 0.12, inflow: { count: 800, speed: 0.05, swirl: 2.5, squash: 1, size: 0.42 } },
 };
 
 function seeded(seed: number) {

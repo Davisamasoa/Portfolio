@@ -24,11 +24,11 @@ export const federalFoliaProject = {
   theme: { background: "#9030d8", foreground: "#f2e9be", accent: "#fabf0a", muted: "#ff30a8", colorScheme: "dark" },
   portal: {
     variant: "poster",
-    shape: "arch",
+    shape: "circle",
     color: "#c13cff",
     color2: "#fabf0a",
     layers: ["/u/folia/festa-ouro-loco.webp", "/u/folia/festa-neon-white-party.webp", "/u/folia/festa-baile-da-igrejinha.webp"],
-    intensity: 1,
+    intensity: 0.6,
   },
   universe: { component: "federal-folia" },
 } satisfies ProjectDefinition;

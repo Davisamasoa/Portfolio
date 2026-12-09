@@ -113,7 +113,7 @@ vec3 backdrop(int i, vec2 p, float depth, float s) {
   float ang = (1.1 - 0.6 * uFocus) * (1.0 - smoothstep(0.0, 0.75, r)) * sin(uTime * 0.23 + float(i) * 2.0);
   c = mat2(cos(ang), -sin(ang), sin(ang), cos(ang)) * c;
   uv = 0.5 + c * (1.0 + 0.04 * sin(uTime * 0.4));
-  float rad = mix(0.034, 0.011, uFocus) * (0.45 + 1.8 * r);
+  float rad = mix(0.022, 0.006, uFocus) * (0.45 + 1.8 * r);
   vec3 col = bTex(src, uv) * 0.2;
   for (int k = 0; k < 8; k++) {
     float an = float(k) * 0.785398 + uTime * 0.15;
@@ -171,59 +171,49 @@ void main() {
   float inside = 1.0 - smoothstep(-aa, aa, d);
 
   vec3 col = vec3(0.0);
+  vec3 hot0 = mix(uColor, vec3(1.0, 0.97, 0.93), 0.8);
   if (inside > 0.0) {
     if (uVariant == 0) { // particles: a dark chamber where the specimen floats
       col = gray(backdrops(vPos, 1.4 * uR, 1.25)) * 0.16;
       col += hash(vPos * 80.0 + floor(t * 12.0)) * 0.03;
-    } else if (uVariant == 1) { // poster: the night of the party, lights drifting out of focus
-      col = backdrops(vPos, 0.9 * uR, 0.9) * 0.85;
-      for (int k = 0; k < 7; k++) {
-        float fk = float(k);
-        vec2 c = vec2(sin(t * (0.11 + fk * 0.013) + fk * 2.4), cos(t * (0.09 + fk * 0.017) + fk * 1.3)) * 0.8;
-        float b = smoothstep(0.32, 0.2, length(q - c));
-        col += (mod(fk, 2.0) < 1.0 ? uColor : uColor2) * b * 0.22;
-      }
-    } else if (uVariant == 2) { // rift: blue energy, a figure standing in it
-      col = backdrops(vPos, 1.6 * uR, 1.3) * vec3(0.4, 0.55, 1.0) * 0.55;
-      float flow = fbm(vec2(q.x * 3.0, q.y * 1.4 - t * 0.6));
-      float core = smoothstep(0.55, 0.0, abs(q.x) + flow * 0.25);
-      col += uColor2 * core * 0.3 * (0.6 + 0.4 * sin(t * 2.0));
-      vec4 fg = figure(vPos, 0.45 * uR, 0.46, vec2(0.0, -0.08));
-      col = mix(col, fg.rgb, fg.a * 0.95);
-    } else if (uVariant == 3) { // lattice: warm stone, measured by a passing scan
-      vec3 img = backdrops(vPos, 1.2 * uR, 1.2);
-      img = mix(gray(img), img, 0.45) * vec3(1.04, 0.97, 0.88);
-      vec2 g = abs(fract(q * 5.0) - 0.5);
-      float grid = 1.0 - smoothstep(0.0, 0.02, min(g.x, g.y));
-      float scan = exp(-pow((fract(q.y * 0.5 - t * 0.1) - 0.5) * 30.0, 2.0));
-      col = img * 0.85 + uColor * (grid * 0.05 + scan * 0.25);
-    } else if (uVariant == 4) { // editorial: photographs developing out of the dark
-      vec3 img = backdrops(vPos, 0.5 * uR, 1.05);
-      img = mix(gray(img), img, 0.55);
-      col = pow(img, vec3(1.15)) * 1.05;
-      col += (hash(vPos * 140.0 + floor(t * 18.0)) - 0.5) * 0.05;
-    } else if (uVariant == 5) { // organic: warm light, the mascot changing mood
-      float b1 = smoothstep(0.75, 0.0, length(q - vec2(0.45 * sin(t * 0.4), -0.35 + 0.1 * cos(t * 0.5))));
-      float b2 = smoothstep(0.6, 0.0, length(q - vec2(-0.5, 0.45 + 0.08 * sin(t * 0.7))));
-      col = mix(uColor2 * 0.85, backdrops(vPos, 1.4 * uR, 1.3), 0.25);
-      col = mix(col, uColor, b1 * 0.6);
-      col = mix(col, vec3(1.0, 0.82, 0.55), b2 * 0.35);
-      vec4 fg = figure(vPos, 0.35 * uR, 0.52, vec2(0.0, 0.0));
-      col = mix(col, fg.rgb, fg.a);
     } else {
-      col = backdrops(vPos, 1.0 * uR, 1.2);
+      // Every other world is seen the same way: deep in a dark chamber, in a duotone of its
+      // own colour, with a trace of its real colours and a quiet accent of its character
+      float dep = uVariant == 1 ? 0.9 : uVariant == 2 ? 1.6 : uVariant == 3 ? 1.2 : uVariant == 4 ? 0.6 : 1.4;
+      vec3 img = backdrops(vPos, dep * uR, 1.15);
+      float l = dot(img, vec3(0.299, 0.587, 0.114));
+      vec3 tone = mix(vec3(0.012), mix(uColor, vec3(1.0), 0.5), smoothstep(0.06, 0.92, l));
+      col = mix(tone, img, 0.22) * 0.62;
+      if (uVariant == 1) { // poster: a few lights of the party drifting out of focus
+        for (int k = 0; k < 5; k++) {
+          float fk = float(k);
+          vec2 c = vec2(sin(t * (0.11 + fk * 0.013) + fk * 2.4), cos(t * (0.09 + fk * 0.017) + fk * 1.3)) * 0.7;
+          col += (mod(fk, 2.0) < 1.0 ? uColor : uColor2) * smoothstep(0.22, 0.12, length(q - c)) * 0.08;
+        }
+      } else if (uVariant == 2 || uVariant == 5) { // rift, organic: a figure standing in it
+        vec4 fg = uVariant == 2 ? figure(vPos, 0.45 * uR, 0.46, vec2(0.0, -0.08)) : figure(vPos, 0.35 * uR, 0.52, vec2(0.0, 0.0));
+        float fl = dot(fg.rgb, vec3(0.299, 0.587, 0.114));
+        vec3 ft = mix(mix(vec3(0.02), mix(uColor, vec3(1.0), 0.6), fl), fg.rgb, 0.45);
+        // Faded out toward its own edges, so the picture never shows as a box
+        float fm = smoothstep(0.72, 0.3, length((q - vec2(0.0, -0.06)) * vec2(1.25, 0.95)));
+        col = mix(col, ft, fg.a * 0.92 * fm);
+      } else if (uVariant == 3) { // lattice: measured by a passing scan
+        col += mix(uColor, vec3(1.0), 0.4) * exp(-pow((fract(q.y * 0.5 - t * 0.1) - 0.5) * 30.0, 2.0)) * 0.12;
+      }
+      col += (hash(vPos * 120.0 + floor(t * 14.0)) - 0.5) * 0.035; // film grain
     }
     // The throat: the view falls away into the dark toward the rim, tinted by the portal
     float depthIn = smoothstep(0.0, 0.5, -d);
-    col = mix(uColor * 0.03, col, depthIn * depthIn) * mix(0.62, 1.0, uFocus);
+    col = mix(vec3(0.004), col, depthIn * depthIn) * mix(0.62, 1.0, uFocus);
     // Light from the rim reflecting a little way into the opening
-    col += uColor * exp(d * 9.0) * 0.25;
+    col += hot0 * exp(d * 9.0) * 0.2;
   }
 
   // The filament: a thin line of bent light along the rim, flickering and broken in places
   float flick = fbm(dirv * 4.0 + vec2(t * 0.8, -t * 0.55));
   float lit = smoothstep(0.42, 0.78, flick);
-  vec3 hot = mix(uColor, vec3(1.0, 0.97, 0.93), 0.5);
+  // Bent light reads white: the portal's colour only tints it
+  vec3 hot = mix(uColor, vec3(1.0, 0.97, 0.93), 0.8);
   float fil = exp(-abs(d) * (52.0 - uHover * 16.0)) * (0.12 + 1.0 * lit);
   vec3 light = hot * fil * uIntensity * (0.85 + uHover * 0.5);
 
@@ -233,7 +223,7 @@ void main() {
   float wisp = fbm(vec2(cos(s), sin(s)) * 1.8 + vec2(rq * 1.6, t * 0.03));
   wisp = smoothstep(0.35, 0.95, wisp);
   float fall = exp(-out_ * 2.6) * (1.0 - inside);
-  light += mix(uColor, hot, 0.25) * wisp * wisp * fall * 0.55 * uIntensity;
+  light += mix(uColor, hot, 0.6) * wisp * wisp * fall * 0.55 * uIntensity;
   light += hot * exp(-out_ * 10.0) * (1.0 - inside) * 0.18 * uIntensity;
 
   // Nothing reaches the edge of the plane
