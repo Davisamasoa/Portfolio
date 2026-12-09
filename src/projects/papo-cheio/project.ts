@@ -13,5 +13,5 @@ export const papoCheioProject = {
   ],
   assets: { cover: "/work/papo-cheio.jpg", gallery: ["/u/feliz.png", "/u/tranquilo.png", "/u/preocupado.png", "/u/bravo.png"] },
   theme: { background: "#f6efe6", foreground: "#1d1712", accent: "#ff8a1f", muted: "#8a7a6a", colorScheme: "light" },
-  portal: { variant: "organic", shape: "blob", color: "#ff8a1f", color2: "#f6efe6", layers: ["/work/papo-cheio.jpg", "/u/feliz.png"], intensity: 0.8 },
+  portal: { variant: "organic", shape: "blob", color: "#ff8a1f", color2: "#f6efe6", layers: ["/work/papo-cheio.jpg"], figures: ["/u/feliz.png", "/u/tranquilo.png", "/u/preocupado.png", "/u/bravo.png"], intensity: 0.8 },
 } satisfies ProjectDefinition;

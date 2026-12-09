@@ -13,6 +13,6 @@ export const sabbataiProject = {
   ],
   assets: { cover: "/work/sabbatai-hero.jpg" },
   theme: { background: "#000000", foreground: "#f4f4f2", accent: "#ffffff", muted: "#8c8c8c", colorScheme: "dark" },
-  portal: { variant: "particles", shape: "circle", color: "#e9e6df", layers: ["/projects/sabbatai/portal.jpg"], cloud: "/projects/sabbatai/ore.bin", intensity: 0.55 },
+  portal: { variant: "particles", shape: "circle", color: "#e9e6df", layers: ["/projects/sabbatai/portal.jpg"], cloud: "/projects/sabbatai/specimen.bin", intensity: 0.55 },
   universe: { component: "sabbatai" },
 } satisfies ProjectDefinition;

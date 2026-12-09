@@ -5,9 +5,9 @@
  */
 import * as THREE from "three";
 import type { PortalConfig, PortalPlacement } from "../../core/types";
+import { PORTAL_RADIUS } from "../path";
 import { SHAPE_ID, VARIANT_ID, pointsFragment, pointsVertex, surfaceFragment, surfaceVertex } from "./shaders";
 
-export const PORTAL_RADIUS = 2.3;
 
 type Extra = { mode: number; count: number; size: number; color?: string; spread: (r: number, rnd: () => number) => [number, number, number] };
 
@@ -68,7 +68,7 @@ export interface PortalHandle {
   surface: THREE.Mesh;
   radius: number;
   load: (loader: THREE.TextureLoader) => void;
-  update: (camera: THREE.Camera, time: number, opts: { near: number; hover: number; opacity: number; live: boolean }) => void;
+  update: (camera: THREE.Camera, time: number, opts: { near: number; hover: number; opacity: number; live: boolean; focus: number }) => void;
   dispose: () => void;
 }
 
@@ -93,12 +93,18 @@ export function createPortal(cfg: PortalConfig, place: PortalPlacement, pixelRat
     uHover: { value: 0 },
     uOpacity: { value: 1 },
     uNear: { value: 0 },
-    uTex0: { value: null as THREE.Texture | null },
-    uTex1: { value: null as THREE.Texture | null },
-    uHas0: { value: 0 },
-    uHas1: { value: 0 },
-    uAspect0: { value: 1 },
-    uAspect1: { value: 1 },
+    uFocus: { value: 0 },
+    uB0: { value: null as THREE.Texture | null },
+    uB1: { value: null as THREE.Texture | null },
+    uB2: { value: null as THREE.Texture | null },
+    uBn: { value: 0 },
+    uBa: { value: new THREE.Vector3(1, 1, 1) },
+    uF0: { value: null as THREE.Texture | null },
+    uF1: { value: null as THREE.Texture | null },
+    uF2: { value: null as THREE.Texture | null },
+    uF3: { value: null as THREE.Texture | null },
+    uFn: { value: 0 },
+    uFa: { value: new THREE.Vector4(1, 1, 1, 1) },
   };
   const size = R * 3.2;
   const surface = new THREE.Mesh(
@@ -209,6 +215,7 @@ export function createPortal(cfg: PortalConfig, place: PortalPlacement, pixelRat
   const textures: THREE.Texture[] = [];
   let cloudMat: THREE.ShaderMaterial | null = null;
   let cloud: THREE.Points | null = null;
+  let cloudShapes = 1;
   const load = (loader: THREE.TextureLoader) => {
     if (loaded) return;
     loaded = true;
@@ -216,12 +223,19 @@ export function createPortal(cfg: PortalConfig, place: PortalPlacement, pixelRat
       fetch(cfg.cloud)
         .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
         .then((buf) => {
-          const pos = new Float32Array(buf);
-          const n = pos.length / 3;
+          // Float32: [shapeCount, ...shape0 xyz, ...shape1 xyz, ...]
+          const all = new Float32Array(buf);
+          const shapes = Math.max(1, Math.min(4, Math.round(all[0])));
+          const n = (all.length - 1) / 3 / shapes;
+          const shape = (k: number) => all.subarray(1 + Math.min(k, shapes - 1) * n * 3, 1 + (Math.min(k, shapes - 1) + 1) * n * 3);
           const seed = new Float32Array(n).map(() => Math.random());
           const geo = new THREE.BufferGeometry();
-          geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+          geo.setAttribute("position", new THREE.BufferAttribute(shape(0), 3));
+          geo.setAttribute("aP1", new THREE.BufferAttribute(shape(1), 3));
+          geo.setAttribute("aP2", new THREE.BufferAttribute(shape(2), 3));
+          geo.setAttribute("aP3", new THREE.BufferAttribute(shape(3), 3));
           geo.setAttribute("aSeed", new THREE.BufferAttribute(seed, 1));
+          cloudShapes = shapes;
           cloudMat = new THREE.ShaderMaterial({
             vertexShader: pointsVertex,
             fragmentShader: pointsFragment,
@@ -229,6 +243,9 @@ export function createPortal(cfg: PortalConfig, place: PortalPlacement, pixelRat
               uTime: { value: 0 },
               uR: { value: R },
               uMode: { value: 4 },
+              uFromIdx: { value: 0 },
+              uToIdx: { value: 0 },
+              uMorph: { value: 0 },
               uSize: { value: 0.42 },
               uPixel: { value: pixelRatio },
               uColor: { value: new THREE.Color("#f4f2ec") },
@@ -245,24 +262,36 @@ export function createPortal(cfg: PortalConfig, place: PortalPlacement, pixelRat
         })
         .catch(() => {});
     }
-    cfg.layers.slice(0, 2).forEach((src, i) => {
+    const take = (src: string, onTex: (tex: THREE.Texture, aspect: number) => void) =>
       loader.load(src, (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.minFilter = THREE.LinearMipmapLinearFilter;
         tex.anisotropy = 4;
         const img = tex.image as { width: number; height: number };
         textures.push(tex);
-        if (i === 0) {
-          uniforms.uTex0.value = tex;
-          uniforms.uHas0.value = 1;
-          uniforms.uAspect0.value = img.width / img.height;
-        } else {
-          uniforms.uTex1.value = tex;
-          uniforms.uHas1.value = 1;
-          uniforms.uAspect1.value = img.width / img.height;
-        }
+        onTex(tex, img.width / img.height);
       });
-    });
+    const backs = cfg.layers.slice(0, 3);
+    const backAspect = uniforms.uBa.value;
+    let backsIn = 0;
+    backs.forEach((src, i) =>
+      take(src, (tex, aspect) => {
+        (uniforms[`uB${i}` as "uB0"] as { value: THREE.Texture | null }).value = tex;
+        backAspect.setComponent(i, aspect);
+        // Show the turns only once every image is there
+        if (++backsIn === backs.length) uniforms.uBn.value = backs.length;
+      }),
+    );
+    const figs = (cfg.figures ?? []).slice(0, 4);
+    const figAspect = uniforms.uFa.value;
+    let figsIn = 0;
+    figs.forEach((src, i) =>
+      take(src, (tex, aspect) => {
+        (uniforms[`uF${i}` as "uF0"] as { value: THREE.Texture | null }).value = tex;
+        figAspect.setComponent(i, aspect);
+        if (++figsIn === figs.length) uniforms.uFn.value = figs.length;
+      }),
+    );
   };
 
   const local = new THREE.Vector3();
@@ -281,6 +310,7 @@ export function createPortal(cfg: PortalConfig, place: PortalPlacement, pixelRat
     surface.worldToLocal(local);
     uniforms.uCam.value.copy(local);
     uniforms.uNear.value = o.near;
+    uniforms.uFocus.value += (o.focus - uniforms.uFocus.value) * 0.05;
     uniforms.uHover.value += (o.hover - uniforms.uHover.value) * 0.12;
     uniforms.uOpacity.value = o.opacity;
     const s = 1 + uniforms.uHover.value * 0.035;
@@ -291,7 +321,15 @@ export function createPortal(cfg: PortalConfig, place: PortalPlacement, pixelRat
       pointsMat.uniforms.uOpacity.value = o.opacity * (1 - o.near);
     }
     if (cloudMat) {
-      if (o.live) cloudMat.uniforms.uTime.value = time;
+      if (o.live) {
+        cloudMat.uniforms.uTime.value = time;
+        // Hold each shape, then morph into the next
+        const ph = time / 6;
+        const k = Math.floor(ph) % cloudShapes;
+        cloudMat.uniforms.uFromIdx.value = k;
+        cloudMat.uniforms.uToIdx.value = (k + 1) % cloudShapes;
+        cloudMat.uniforms.uMorph.value = Math.min(1, Math.max(0, (ph % 1 - 0.6) / 0.4));
+      }
       const op = cloudMat.uniforms.uOpacity;
       op.value += (o.opacity - op.value) * 0.05;
     }

@@ -16,11 +16,13 @@ export interface PortalConfig {
   color: string;
   /** Second colour, used by variants that have one (rays, energy core). */
   color2?: string;
-  /** Images seen through the portal, back to front. The first is the backdrop. */
+  /** Images seen through the portal (up to 3), shown in turn. One image alone is reframed in turn. */
   layers: string[];
+  /** Cut-outs with transparency standing inside the portal (up to 4), shown in turn. */
+  figures?: string[];
   /** 0..1, how bright the portal's light is. */
   intensity?: number;
-  /** A point cloud seen inside the portal: URL of raw Float32 xyz triples, radius 1. */
+  /** Point cloud inside the portal: Float32 [shapeCount, ...xyz per shape], radius 1. Morphs shape to shape. */
   cloud?: string;
   /** Size multiplier; featured projects default to 1.2. */
   scale?: number;

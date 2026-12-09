@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { defaultLayout, hash01, layoutPortals } from "../../src/engine/layout.ts";
 import { initialState, transition } from "../../src/engine/machine.ts";
-import { APPROACH, ENTER_AT, createJourney, enterProgress, poseAt, segmentAt } from "../../src/engine/path.ts";
+import { APPROACH, PORTAL_RADIUS, createJourney, diveTarget, poseAt, segmentAt, viewProgress } from "../../src/engine/path.ts";
 import { neighbours, sortProjects, validateProjects } from "../../src/projects/validate.ts";
 
 const fake = (n) => Array.from({ length: n }, (_, i) => ({ id: `p-${i}`, featured: i % 3 === 0 }));
@@ -58,15 +58,29 @@ test("the camera path is continuous and finite for 3 to 50 portals", () => {
   }
 });
 
-test("at the crossing the camera sits on the portal's surface", () => {
+test("scrolling flies past portals, never through them", () => {
+  const l = layoutPortals(fake(12));
+  const j = createJourney(l);
+  for (let t = 0; t <= l.length; t += 0.002) {
+    const { position } = poseAt(j, t);
+    for (const p of l) {
+      if (Math.abs(position[2] - p.position[2]) > 0.6) continue;
+      const d = Math.hypot(position[0] - p.position[0], position[1] - p.position[1]);
+      assert.ok(d > PORTAL_RADIUS * p.scale * 1.3, `camera crosses portal ${p.id} at t=${t.toFixed(3)}`);
+    }
+  }
+});
+
+test("the view and the dive point face the portal", () => {
   const l = layoutPortals(fake(4));
   const j = createJourney(l);
-  const { position } = poseAt(j, enterProgress(2));
-  const p = l[2].position;
-  assert.ok(Math.abs(position[0] - p[0]) < 0.3 && Math.abs(position[1] - p[1]) < 0.3);
-  assert.ok(position[2] > p[2] && position[2] - p[2] < 1);
-  assert.equal(segmentAt(j, 2 + APPROACH), 2);
-  assert.ok(ENTER_AT > APPROACH);
+  const p = l[2];
+  const view = poseAt(j, viewProgress(2)).position;
+  assert.ok(view[2] > p.position[2] + 4, "view is in front");
+  assert.equal(segmentAt(j, viewProgress(2)), 2);
+  const d = diveTarget(p);
+  assert.ok(d[2] > p.position[2] && d[2] - p.position[2] < 1);
+  assert.ok(APPROACH > 0 && APPROACH < 1);
 });
 
 test("state machine follows space → entering → universe → exiting → space", () => {

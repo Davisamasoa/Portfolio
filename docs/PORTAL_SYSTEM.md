@@ -7,8 +7,9 @@ Cada portal é montado por `src/engine/portals/factory.ts` a partir de `PortalCo
 | `variant` | Comportamento: `particles`, `poster`, `rift`, `lattice`, `editorial`, `organic`, `default` |
 | `shape` | Contorno: `circle`, `arch`, `vesica`, `hex`, `rect`, `blob` |
 | `color`, `color2` | Aro, brilho, luz nas estrelas; segunda cor das variantes que usam |
-| `layers` | Imagens vistas através do portal (até 2), com paralaxe interna |
-| `cloud` | Opcional: nuvem de pontos (Float32 xyz, raio 1) girando dentro do portal |
+| `layers` | Fundos vistos através do portal (até 3), um de cada vez, com profundidade, redemoinho e desfoque. Com uma só imagem, cada vez mostra um trecho dela |
+| `figures` | Opcional: recortes com transparência (até 4) que se revezam na frente do fundo |
+| `cloud` | Opcional: nuvem de pontos (Float32 [formas, xyz de cada forma], raio 1) que vai de uma forma à outra |
 | `intensity`, `scale` | Força da luz e tamanho |
 
 ## Como é desenhado

@@ -28,13 +28,20 @@ uniform vec3 uColor2;
 uniform float uIntensity;
 uniform float uHover;
 uniform float uOpacity;
-uniform float uNear;       // 0 far .. 1 about to cross
-uniform sampler2D uTex0;
-uniform sampler2D uTex1;
-uniform float uHas0;
-uniform float uHas1;
-uniform float uAspect0;
-uniform float uAspect1;
+uniform float uNear;       // 0..1 while diving in
+uniform float uFocus;      // 0 far .. 1 in front: the view through clears a little
+// Backdrops (up to 3) and figures with transparency (up to 4), each shown in turn
+uniform sampler2D uB0;
+uniform sampler2D uB1;
+uniform sampler2D uB2;
+uniform float uBn;
+uniform vec3 uBa;
+uniform sampler2D uF0;
+uniform sampler2D uF1;
+uniform sampler2D uF2;
+uniform sampler2D uF3;
+uniform float uFn;
+uniform vec4 uFa;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -55,13 +62,13 @@ float sdHex(vec2 p) {
 
 float shape(vec2 q) {
   if (uShape == 0) return length(q) - 1.0;
-  if (uShape == 1) { // arch: a rounded top over straight sides
+  if (uShape == 1) {
     vec2 c = vec2(0.0, 0.22);
     float top = length(q - c) - 0.8;
     float body = sdBox(q - vec2(0.0, -0.42), vec2(0.8, 0.64));
     return q.y > c.y ? top : body;
   }
-  if (uShape == 2) { // vesica, tall
+  if (uShape == 2) {
     vec2 s = vec2(q.x, q.y * 0.78);
     return max(length(s - vec2(0.62, 0.0)) - 1.12, length(s + vec2(0.62, 0.0)) - 1.12);
   }
@@ -72,14 +79,71 @@ float shape(vec2 q) {
   return length(q) - r;
 }
 
-// Where the ray from the camera through this point meets a plane at depth d behind
-// the surface, as uv on an image of the given aspect, scaled by s (cover fit).
+// Ray from the camera through this point, met at a plane d behind the surface, as uv
+// on an image of the given aspect, scaled by s (cover fit). This is the window depth.
 vec2 interior(vec2 p, float d, float aspect, float s) {
   vec3 v = normalize(vec3(p, 0.0) - uCam);
   vec2 hit = p + v.xy * (d / max(-v.z, 0.05));
   float h = 2.0 * uR * s * max(1.0, 1.0 / aspect);
-  float w = h * aspect;
-  return vec2(hit.x / w, hit.y / h) + 0.5;
+  return vec2(hit.x / (h * aspect), hit.y / h) + 0.5;
+}
+
+vec3 bTex(int i, vec2 uv) { return i == 0 ? texture2D(uB0, uv).rgb : i == 1 ? texture2D(uB1, uv).rgb : texture2D(uB2, uv).rgb; }
+vec4 fTex(int i, vec2 uv) { return i == 0 ? texture2D(uF0, uv) : i == 1 ? texture2D(uF1, uv) : i == 2 ? texture2D(uF2, uv) : texture2D(uF3, uv); }
+float bAspect(int i) { return i == 0 ? uBa.x : i == 1 ? uBa.y : uBa.z; }
+float fAspect(int i) { return i == 0 ? uFa.x : i == 1 ? uFa.y : i == 2 ? uFa.z : uFa.w; }
+
+// Backdrop number i as seen through the portal: depth, a slow swirl, and defocus that
+// opens up a little as the camera comes close. One image alone still changes: each turn
+// frames a different part of it.
+vec3 backdrop(int i, vec2 p, float depth, float s) {
+  int src = uBn < 1.5 ? 0 : i;
+  vec2 uv = interior(p, depth, bAspect(src), s);
+  if (uBn < 1.5) {
+    vec2 foc = i == 0 ? vec2(0.5, 0.55) : i == 1 ? vec2(0.28, 0.4) : vec2(0.72, 0.62);
+    uv = foc + (uv - 0.5) * 0.58;
+  }
+  vec2 c = uv - 0.5;
+  float r = length(c);
+  float ang = (1.1 - 0.6 * uFocus) * (1.0 - smoothstep(0.0, 0.75, r)) * sin(uTime * 0.23 + float(i) * 2.0);
+  c = mat2(cos(ang), -sin(ang), sin(ang), cos(ang)) * c;
+  uv = 0.5 + c * (1.0 + 0.04 * sin(uTime * 0.4));
+  float rad = mix(0.02, 0.007, uFocus) * (0.45 + 1.8 * r);
+  vec3 col = bTex(src, uv) * 0.2;
+  for (int k = 0; k < 8; k++) {
+    float an = float(k) * 0.785398 + uTime * 0.15;
+    col += bTex(src, uv + vec2(cos(an), sin(an)) * rad) * 0.1;
+  }
+  return col;
+}
+
+// The backdrops in turn, each dissolving into the next through a noise mask
+vec3 backdrops(vec2 p, float depth, float s) {
+  float n = uBn < 1.5 ? 3.0 : uBn;
+  float ph = uTime / 5.5;
+  float cur = mod(floor(ph), n);
+  float f = smoothstep(0.62, 1.0, fract(ph));
+  vec3 a = backdrop(int(cur), p, depth, s);
+  if (f <= 0.0) return a;
+  vec3 b = backdrop(int(mod(cur + 1.0, n)), p, depth, s);
+  float m = smoothstep(-0.12, 0.12, f * 1.3 - 0.15 - fbm(p / uR * 2.2 + uTime * 0.05));
+  return mix(a, b, m);
+}
+
+// Figures (cut-outs) in turn, rising and fading through each other
+vec4 figure(vec2 p, float depth, float s, vec2 shift) {
+  if (uFn < 0.5) return vec4(0.0);
+  float ph = uTime / 4.0 + 0.5;
+  float cur = mod(floor(ph), uFn);
+  float f = smoothstep(0.7, 1.0, fract(ph));
+  vec2 bob = vec2(0.0, 0.03 * sin(uTime * 1.8)) * uR;
+  vec2 uvA = interior(p - shift * uR - bob, depth, fAspect(int(cur)), s);
+  vec4 a = fTex(int(cur), uvA) * step(0.0, uvA.x) * step(uvA.x, 1.0) * step(0.0, uvA.y) * step(uvA.y, 1.0);
+  if (f <= 0.0) return a;
+  float nx = mod(cur + 1.0, uFn);
+  vec2 uvB = interior(p - shift * uR - bob - vec2(0.0, (1.0 - f) * -0.25 * uR), depth, fAspect(int(nx)), s);
+  vec4 b = fTex(int(nx), uvB) * step(0.0, uvB.x) * step(uvB.x, 1.0) * step(0.0, uvB.y) * step(uvB.y, 1.0);
+  return mix(a, b, f);
 }
 
 vec3 gray(vec3 c) { return vec3(dot(c, vec3(0.299, 0.587, 0.114))); }
@@ -90,102 +154,90 @@ void main() {
   float aa = fwidth(d) * 1.2;
   float inside = 1.0 - smoothstep(-aa, aa, d);
   float t = uTime;
+  vec3 col;
 
-  vec3 col = vec3(0.0);
-  float alpha = 1.0;
-
-  if (uVariant == 0) { // particles (precise, monochrome)
-    vec2 uv = interior(vPos, 1.4 * uR, uAspect0, 1.25);
-    vec3 img = uHas0 > 0.5 ? texture2D(uTex0, uv).rgb : vec3(0.05);
-    img = gray(img) * 0.22;
-    float g = hash(vPos * 80.0 + floor(t * 12.0)) * 0.07;
-    col = img * (0.82 + 0.18 * (1.0 - length(q))) + g;
-  } else if (uVariant == 1) { // poster (carnival)
+  if (uVariant == 0) { // particles: a dark chamber where the specimen floats
+    col = gray(backdrops(vPos, 1.4 * uR, 1.25)) * 0.2;
+    col += hash(vPos * 80.0 + floor(t * 12.0)) * 0.05;
+  } else if (uVariant == 1) { // poster: carnival rays behind the party posters
     float a = atan(q.y, q.x) + t * 0.18;
     float rays = step(0.5, fract(a * 16.0 / 6.2831));
-    col = mix(uColor, uColor2, rays * 0.85);
-    // two posters take turns, crossfading; the chromatic split gives them a printed feel
-    float swap = smoothstep(0.35, 0.65, abs(fract(t * 0.05) * 2.0 - 1.0));
-    vec2 uv = interior(vPos, 0.6 * uR, uAspect0, 0.82);
+    col = mix(uColor, uColor2, rays * 0.85) * 0.8;
+    vec2 uv = interior(vPos, 0.6 * uR, 0.8, 0.82);
     float inImg = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
-    vec3 imgA = uHas0 > 0.5 ? vec3(texture2D(uTex0, uv + vec2(0.004, 0.0)).r, texture2D(uTex0, uv).g, texture2D(uTex0, uv - vec2(0.004, 0.0)).b) : uColor2;
-    vec3 imgB = uHas1 > 0.5 ? vec3(texture2D(uTex1, uv + vec2(0.004, 0.0)).r, texture2D(uTex1, uv).g, texture2D(uTex1, uv - vec2(0.004, 0.0)).b) : imgA;
-    vec3 img = mix(imgA, imgB, swap);
-    // black sticker edge around the poster
+    vec3 img = backdrops(vPos, 0.6 * uR, 0.82);
     float edge = inImg * (1.0 - step(0.012, min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y))));
     col = mix(col, img, inImg);
-    col = mix(col, vec3(0.08), edge);
-  } else if (uVariant == 2) { // rift (energy)
-    vec2 uv = interior(vPos, 1.6 * uR, uAspect0, 1.3);
-    vec3 bg = uHas0 > 0.5 ? texture2D(uTex0, uv).rgb : vec3(0.02, 0.05, 0.12);
-    bg = bg * vec3(0.45, 0.6, 1.0) * 0.75;
+    col = mix(col, vec3(0.06), edge);
+  } else if (uVariant == 2) { // rift: blue energy, a character standing in it
+    col = backdrops(vPos, 1.6 * uR, 1.3) * vec3(0.4, 0.55, 1.0) * 0.6;
     float flow = fbm(vec2(q.x * 3.0, q.y * 1.4 - t * 0.6));
     float core = smoothstep(0.55, 0.0, abs(q.x) + flow * 0.25);
-    col = bg + uColor2 * core * 0.25 * (0.6 + 0.4 * sin(t * 2.0));
-    vec2 uv1 = interior(vPos - vec2(0.0, -0.05 * uR), 0.45 * uR, uAspect1, 0.42);
-    if (uHas1 > 0.5) {
-      vec4 a1 = texture2D(uTex1, uv1);
-      float m = step(0.0, uv1.x) * step(uv1.x, 1.0) * step(0.0, uv1.y) * step(uv1.y, 1.0);
-      col = mix(col, a1.rgb, a1.a * m * 0.95);
-    }
+    col += uColor2 * core * 0.3 * (0.6 + 0.4 * sin(t * 2.0));
+    vec4 fg = figure(vPos, 0.45 * uR, 0.46, vec2(0.0, -0.08));
+    col = mix(col, fg.rgb, fg.a * 0.95);
     float e = smoothstep(-0.35, 0.0, d) * (0.6 + 0.6 * fbm(q * 5.0 + vec2(0.0, -t * 1.5)));
     col += uColor * e * 1.4;
-  } else if (uVariant == 3) { // lattice (structural)
-    vec2 uv = interior(vPos, 1.2 * uR, uAspect0, 1.2);
-    vec3 img = uHas0 > 0.5 ? texture2D(uTex0, uv).rgb : uColor2;
-    img = mix(gray(img), img, 0.35) * vec3(1.04, 0.98, 0.9);
+  } else if (uVariant == 3) { // lattice: warm, measured, scanned
+    vec3 img = backdrops(vPos, 1.2 * uR, 1.2);
+    img = mix(gray(img), img, 0.4) * vec3(1.04, 0.97, 0.88);
     vec2 g = abs(fract(q * 6.0) - 0.5);
     float grid = 1.0 - smoothstep(0.0, 0.03, min(g.x, g.y));
     float scan = smoothstep(0.02, 0.0, abs(fract(q.y * 0.5 - t * 0.12) - 0.5) - 0.48);
-    col = img * 0.9 + uColor * (grid * 0.18 + scan * 0.35);
-  } else if (uVariant == 4) { // editorial (print on paper)
+    col = img * 0.85 + uColor * (grid * 0.16 + scan * 0.4);
+  } else if (uVariant == 4) { // editorial: a print on paper, the photograph changing
     float inner = sdBox(q - vec2(0.0, 0.1), vec2(0.6, 0.74));
-    vec2 uv = interior(vPos, 0.25 * uR, uAspect0, 0.95);
-    vec3 img = uHas0 > 0.5 ? texture2D(uTex0, uv).rgb : vec3(0.3);
+    vec3 img = backdrops(vPos, 0.25 * uR, 0.95);
     float m = 1.0 - smoothstep(-aa, aa, inner);
     float rule = (1.0 - smoothstep(0.0, 0.008, abs(q.y + 0.8))) * step(abs(q.x), 0.6);
     float rule2 = (1.0 - smoothstep(0.0, 0.006, abs(q.y + 0.88))) * step(abs(q.x + 0.35), 0.25);
-    col = mix(uColor2, img, m);
+    col = mix(uColor2 * 0.92, img, m);
     col = mix(col, uColor, max(rule, rule2 * 0.7));
-  } else if (uVariant == 5) { // organic (soft, illustrated)
+  } else if (uVariant == 5) { // organic: warm blobs, the mascot changing mood
     float b1 = smoothstep(0.75, 0.0, length(q - vec2(0.45 * sin(t * 0.4), -0.35 + 0.1 * cos(t * 0.5))));
     float b2 = smoothstep(0.6, 0.0, length(q - vec2(-0.5, 0.45 + 0.08 * sin(t * 0.7))));
-    col = mix(uColor2, uColor, b1 * 0.75);
-    col = mix(col, vec3(1.0, 0.82, 0.55), b2 * 0.5);
-    vec2 uv1 = interior(vPos - vec2(0.0, (0.06 + 0.035 * sin(t * 2.2)) * uR), 0.35 * uR, uAspect1, 0.5);
-    if (uHas1 > 0.5) {
-      vec4 a1 = texture2D(uTex1, uv1);
-      float m = step(0.0, uv1.x) * step(uv1.x, 1.0) * step(0.0, uv1.y) * step(uv1.y, 1.0);
-      col = mix(col, a1.rgb, a1.a * m);
-    }
+    col = mix(uColor2, backdrops(vPos, 1.4 * uR, 1.3), 0.18);
+    col = mix(col, uColor, b1 * 0.7);
+    col = mix(col, vec3(1.0, 0.82, 0.55), b2 * 0.45);
+    vec4 fg = figure(vPos, 0.35 * uR, 0.52, vec2(0.0, 0.0));
+    col = mix(col, fg.rgb, fg.a);
   } else {
-    vec2 uv = interior(vPos, 1.0 * uR, uAspect0, 1.2);
-    col = uHas0 > 0.5 ? texture2D(uTex0, uv).rgb : uColor * 0.3;
+    col = backdrops(vPos, 1.0 * uR, 1.2);
   }
 
-  // Rim and the light the portal throws around itself
+  // Mystery: darker toward the rim, a coloured mist breathing at the edge
+  float depthIn = clamp(-d, 0.0, 1.0);
+  col *= mix(0.25, 1.0, smoothstep(0.0, 0.55, depthIn)) * mix(0.62, 1.0, uFocus);
+  float mist = smoothstep(-0.45, 0.0, d) * (0.4 + 0.6 * fbm(q * 3.0 + vec2(t * 0.08, -t * 0.11)));
+  col += uColor * mist * 0.55 * uIntensity * (1.0 - uNear);
+
+  // Rim and the light thrown around
   float rimW = uVariant == 0 ? 0.012 : uVariant == 1 ? 0.05 : 0.025;
   float rim = 1.0 - smoothstep(0.0, rimW + aa, abs(d));
   vec3 rimCol = uVariant == 1 ? uColor2 : uColor;
-  // The glow must reach zero before the edge of the plane, or the plane shows as a box
   vec2 e2 = abs(vPos) / (1.6 * uR);
   float fade = 1.0 - smoothstep(0.55, 0.95, max(e2.x, e2.y));
   float glow = exp(-max(d, 0.0) * (uVariant == 2 ? 5.0 : 7.0)) * (1.0 - inside) * uIntensity * fade;
-  // Deep inside the dive, the edge light fades so the image takes the whole screen
   col = mix(col, rimCol, rim * (0.85 + 0.15 * uHover) * (1.0 - uNear));
   col *= 0.92 + 0.08 * uHover;
 
   vec3 outCol = col * inside + rimCol * glow * (0.55 + 0.45 * uHover);
-  float a = max(inside, max(rim * inside, glow * 0.9));
+  float a = max(inside, glow * 0.9);
   gl_FragColor = vec4(outCol, a * uOpacity);
 }`;
 
 /** Points that live around a portal. `uMode` picks the motion. */
 export const pointsVertex = /* glsl */ `
 attribute float aSeed;
+attribute vec3 aP1;
+attribute vec3 aP2;
+attribute vec3 aP3;
 uniform float uTime;
 uniform float uR;
 uniform int uMode;
+uniform int uFromIdx;
+uniform int uToIdx;
+uniform float uMorph;
 uniform float uSize;
 uniform float uPixel;
 varying float vSeed;
@@ -208,9 +260,16 @@ void main() {
     vFade = sin(k * 3.14159);
   } else if (uMode == 3) { // bubbles bobbing
     p.y += sin(uTime * (0.5 + s) + s * 9.0) * 0.12 * uR;
-  } else { // a point cloud turning slowly inside the portal
-    float a = uTime * 0.16;
-    p = vec3(cos(a) * p.x + sin(a) * p.z, p.y, -sin(a) * p.x + cos(a) * p.z) * uR * 0.58;
+  } else { // a point cloud inside the portal, morphing from shape to shape
+    float k = clamp((uMorph - s * 0.45) / 0.55, 0.0, 1.0);
+    k = k * k * (3.0 - 2.0 * k);
+    vec3 a = uFromIdx == 0 ? position : uFromIdx == 1 ? aP1 : uFromIdx == 2 ? aP2 : aP3;
+    vec3 b = uToIdx == 0 ? position : uToIdx == 1 ? aP1 : uToIdx == 2 ? aP2 : aP3;
+    p = mix(a, b, k);
+    vec3 dir = normalize(vec3(sin(s * 91.7), cos(s * 57.3), sin(s * 23.1 + 1.3)));
+    p += dir * sin(3.14159 * k) * (0.12 + 0.25 * s);
+    float an = uTime * 0.16;
+    p = vec3(cos(an) * p.x + sin(an) * p.z, p.y, -sin(an) * p.x + cos(an) * p.z) * uR * 0.58;
     p.z += 0.35 * uR;
     vFade = 0.55 + 0.45 * smoothstep(-0.6, 0.6, p.z / uR - 0.35);
   }

@@ -65,6 +65,21 @@ html:has(.dim) { background: #03040a; }
   letter-spacing: 0.02em;
   color: var(--ink-3);
 }
+.dim-label-enter {
+  display: inline-flex;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #05060a;
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0;
+  transform: translateY(-4px) scale(0.96);
+  transition: opacity 0.35s, transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.dim-label[data-ready] .dim-label-enter { opacity: 1; transform: none; }
 .dim-label:focus-visible { outline: 1.5px solid var(--ink); outline-offset: 2px; }
 
 /* Hero: sits on the space, fades as the journey starts */
@@ -230,36 +245,14 @@ html:has(.dim) { background: #03040a; }
   position: fixed;
   inset: 0;
   z-index: 40;
-  background: var(--u-bg);
   color: var(--u-fg);
   will-change: clip-path;
 }
 .dim-universe-scroll { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; outline: none; }
+.dim-universe-scroll > main { min-height: 100svh; background: var(--u-bg); }
 .dim-universe-loading { min-height: 100svh; background: center / cover no-repeat; filter: saturate(0.9); }
-.dim-runway { height: 170svh; position: relative; }
-.dim-runway-inner {
-  position: sticky;
-  top: 0;
-  height: 100svh;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 18px;
-  text-align: center;
-  padding: 0 24px;
-}
-.dim-runway-kicker { margin: 0; font-family: var(--font-geist-mono), monospace; font-size: 11px; opacity: 0.6; }
-.dim-runway-title { margin: 0; font-family: var(--font-geist), sans-serif; font-size: clamp(2rem, 5vw, 4.5rem); font-weight: 500; letter-spacing: -0.045em; line-height: 1; max-width: 14ch; }
-.dim-runway-btn {
-  height: 42px;
-  padding: 0 20px;
-  border-radius: 999px;
-  border: 1px solid currentColor;
-  background: none;
-  color: inherit;
-  font: 500 14px var(--font-geist), sans-serif;
-  cursor: pointer;
-}
+/* Empty and transparent: scrolling it uncovers the space behind the universe */
+.dim-runway { height: 100svh; }
 
 /* Closing -------------------------------------------------------------------- */
 .dim-outro { position: relative; z-index: 4; }

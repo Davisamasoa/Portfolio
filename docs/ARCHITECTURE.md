@@ -34,10 +34,11 @@ O motor não importa nenhum projeto. Ele recebe `ProjectDefinition[]` (dados pur
 
 ## Transições
 
-- Entrar: ao cruzar `enterProgress(i)` rolando para frente (ou ao fim de um voo pelo índice ou clique), a camada do universo abre como máscara circular a partir do contorno do portal na tela.
-- Sair adiante: a pista no fim de cada universo fecha a máscara enquanto a câmera atravessa o portal e segue para o próximo.
+- Rolar só navega: a câmera para diante de cada portal e passa ao lado dele, nunca por dentro.
+- Clicar num portal, rótulo ou item do índice leva até a frente dele, sem entrar. Clicar no portal que já está em foco (o rótulo mostra "Entrar") faz o mergulho (`frame.dive`) e abre o universo como máscara a partir do contorno do portal.
+- Fim do universo: rolando até o fim, o conteúdo sobe e revela o espaço por trás, com a câmera recuando para a frente do portal.
 - Voltar ao espaço (botão, Esc, voltar do navegador): a câmera recua até a frente do portal e a máscara se fecha seguindo o contorno dele.
-- Voo longo: a rolagem é animada até o portal alvo; os portais do caminho são atravessados sem abrir. Mexer na roda cancela o voo.
+- Voo longo: a rolagem é animada até a frente do portal alvo, passando pelos outros. Mexer na roda cancela o voo.
 
 ## Renderização
 

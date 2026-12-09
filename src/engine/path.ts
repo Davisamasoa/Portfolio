@@ -2,17 +2,18 @@
  * The camera's journey, derived from the portal layout. Pure: no three.js, so it is
  * testable and the same numbers drive the renderer, the scroll length and navigation.
  *
- * The journey is measured in "segments": segment i ends with the camera crossing portal
- * i. Inside a segment, the first APPROACH share glides from where the last crossing left
- * the camera to a viewpoint in front of the portal; the rest dives through its surface.
+ * The journey is measured in "segments", one per portal. Inside segment i, the first
+ * APPROACH share glides to a viewpoint in front of portal i; the rest flies past it, on
+ * the side facing the axis, so scrolling only travels. Entering is a separate dive
+ * (`diveTarget`), started by a click, never by the scroll.
  */
 import type { PortalPlacement } from "../core/types";
 
 export type Vec3 = [number, number, number];
 
 export const APPROACH = 0.62;
-/** Local progress at which the camera is inside the surface and the universe takes over. */
-export const ENTER_AT = 0.985;
+/** Radius of a portal of scale 1, in world units (shared with the renderer). */
+export const PORTAL_RADIUS = 2.3;
 
 export interface CameraPose {
   position: Vec3;
@@ -41,10 +42,24 @@ export function viewpoint(p: PortalPlacement): Vec3 {
   return [x * 0.42, y * 0.42, z + 6.2 * p.scale];
 }
 
-/** Where the camera is once it has crossed portal i: just behind its surface. */
-export function exitPoint(p: PortalPlacement): Vec3 {
+/** Point beside portal i, at its depth, that the camera flies through to pass it. */
+export function passPoint(p: PortalPlacement): Vec3 {
   const [x, y, z] = p.position;
-  return [x, y, z - 1.4];
+  const len = Math.hypot(x, y);
+  const [sx, sy] = len > 0.5 ? [-x / len, -y / len] : [1, 0];
+  const off = PORTAL_RADIUS * p.scale * 2.2;
+  return [x + sx * off, y + sy * off, z];
+}
+
+/** Where the camera is once it has passed portal i. */
+export function exitPoint(p: PortalPlacement): Vec3 {
+  const [x, y, z] = passPoint(p);
+  return [x, y, z - 4];
+}
+
+/** Where a dive into portal i ends: just in front of its surface, centred. */
+export function diveTarget(p: PortalPlacement): Vec3 {
+  return [p.position[0], p.position[1], p.position[2] + 0.3];
 }
 
 /** Where segment i starts. */
@@ -76,32 +91,27 @@ export function poseAt(j: Journey, t: number): CameraPose {
   const p = j.portals[i];
   const a = origin(j, i);
   const v = viewpoint(p);
-  const c: Vec3 = [p.position[0], p.position[1], p.position[2] + 0.3];
+  const e = exitPoint(p);
 
   if (u < APPROACH) {
     const k = smooth(u / APPROACH);
     const dist = Math.abs(v[2] - a[2]);
     const ta: Vec3 = [0, 0, -dist * 0.9];
-    const tb: Vec3 = [(c[0] - v[0]) * 0.6, (c[1] - v[1]) * 0.6, -dist * 0.5];
+    const tb: Vec3 = [(e[0] - v[0]) * 0.5, (e[1] - v[1]) * 0.5, -dist * 0.5];
     const position = hermite(a, v, ta, tb, k);
     const target = lerp3(forward(a), p.position, smooth(clamp01(u / (APPROACH * 0.7))));
     return { position, target };
   }
-  // The dive: ease in, so the surface rushes up at the end
+  // Flying past: the portal slides by on one side while the view turns to what is next
   const k = (u - APPROACH) / (1 - APPROACH);
-  const position = lerp3(v, c, k * k * (1.6 - 0.6 * k));
-  const target: Vec3 = [p.position[0], p.position[1], p.position[2] - 4];
-  return { position, target: lerp3(p.position, target, smooth(k)) };
+  const dist = Math.abs(e[2] - v[2]);
+  const position = hermite(v, e, [(e[0] - v[0]) * 0.5, (e[1] - v[1]) * 0.5, -dist * 0.5], [0, 0, -dist * 0.9], smooth(k));
+  return { position, target: lerp3(p.position, forward(e), smooth(clamp01(k * 1.2))) };
 }
 
 /** Journey progress at which portal i is in full view, waiting to be entered. */
 export function viewProgress(i: number) {
   return i + APPROACH;
-}
-
-/** Journey progress at which portal i is crossed. */
-export function enterProgress(i: number) {
-  return i + ENTER_AT;
 }
 
 /** Index of the portal whose segment contains t. */

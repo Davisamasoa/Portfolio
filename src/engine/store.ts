@@ -43,6 +43,9 @@ export const frame = {
   py: 0,
   /** 0..1 while a universe is collapsing back into its portal. */
   exit: 0,
+  /** 0..1 progress of the dive into portal `diveIndex` (entering a universe). */
+  dive: 0,
+  diveIndex: -1,
   /** Portal under the pointer, or -1. */
   hover: -1,
 };

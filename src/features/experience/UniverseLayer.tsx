@@ -3,8 +3,8 @@
 /**
  * Where a universe lives once its portal is crossed: a full-screen layer with its own
  * scroll, themed by the project's CSS variables. It opens as a mask growing from the
- * portal's outline, and at its end a runway folds it back into space while the camera
- * flies on. Only the active universe is mounted.
+ * portal's outline. At its end an empty runway scrolls the content away, uncovering the
+ * space while the camera backs out of the portal. Only the active universe is mounted.
  */
 import { Suspense, forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import type { ProjectDefinition } from "@/core/types";
@@ -20,7 +20,6 @@ export interface UniverseLayerHandle {
 
 interface Props {
   project: ProjectDefinition | null;
-  next: ProjectDefinition | null;
   onContinue: () => void;
   onRunway: (e: number) => void;
 }
@@ -28,7 +27,7 @@ interface Props {
 const full = () => Math.hypot(window.innerWidth, window.innerHeight);
 const clip = (c: { x: number; y: number; r: number }) => `circle(${c.r.toFixed(1)}px at ${c.x.toFixed(1)}px ${c.y.toFixed(1)}px)`;
 
-export const UniverseLayer = forwardRef<UniverseLayerHandle, Props>(function UniverseLayer({ project, next, onContinue, onRunway }, ref) {
+export const UniverseLayer = forwardRef<UniverseLayerHandle, Props>(function UniverseLayer({ project, onContinue, onRunway }, ref) {
   const root = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const runway = useRef<HTMLDivElement>(null);
@@ -81,19 +80,24 @@ export const UniverseLayer = forwardRef<UniverseLayerHandle, Props>(function Uni
       const el = root.current;
       tween.current?.kill();
       if (!el) return done();
+      if (!to) {
+        // Leaving onward: the content has already scrolled away, so it just fades
+        tween.current = gsap.to(el, { opacity: 0, duration: 0.35, ease: "power1.out", onComplete: done });
+        return;
+      }
       const cx = window.innerWidth / 2;
       const cy = window.innerHeight / 2;
       const c = { x: cx, y: cy, r: full(), k: 0 };
-      const target = to?.();
+      const target = to();
       const from = parseCurrent(el) ?? c;
       Object.assign(c, from);
       tween.current = gsap.to(c, {
         k: 1,
-        duration: to ? 1.05 : 0.5,
-        ease: to ? "power3.inOut" : "power2.in",
+        duration: 1.05,
+        ease: "power3.inOut",
         onUpdate: () => {
           // Follow the portal while the camera backs away, so the universe folds into it
-          const t = (to?.() ?? target) || { x: cx, y: cy, r: 0 };
+          const t = to() ?? target ?? { x: cx, y: cy, r: 0 };
           const r = from.r + (t.r - from.r) * c.k;
           const x = from.x + (t.x - from.x) * c.k;
           const y = from.y + (t.y - from.y) * c.k;
@@ -112,7 +116,7 @@ export const UniverseLayer = forwardRef<UniverseLayerHandle, Props>(function Uni
 
   useEffect(() => setScrollEl(scroller.current), [project]);
 
-  // The runway at the end folds the universe away as it is scrolled
+  // The runway at the end scrolls the universe away, uncovering the space
   useEffect(() => {
     const s = scroller.current;
     const r = runway.current;
@@ -122,12 +126,9 @@ export const UniverseLayer = forwardRef<UniverseLayerHandle, Props>(function Uni
       const vh = window.innerHeight;
       const top = r.offsetTop - s.scrollTop;
       const e = Math.min(1, Math.max(0, (vh - top) / r.offsetHeight));
-      const k = Math.max(0, (e - 0.25) / 0.75);
+      // The content scrolls away and the space shows through behind it, live
+      const k = e;
       onRunway(k);
-      if (k > 0) {
-        const radius = full() * Math.pow(1 - k, 1.6);
-        el.style.clipPath = clip({ x: window.innerWidth / 2, y: vh / 2, r: radius });
-      } else if (!tween.current?.isActive()) el.style.clipPath = "none";
       if (k >= 0.98 && !continued.current) {
         continued.current = true;
         onContinue();
@@ -162,15 +163,7 @@ export const UniverseLayer = forwardRef<UniverseLayerHandle, Props>(function Uni
             <Universe project={project} scroller={scrollEl} />
           </Suspense>
         </main>
-        <div ref={runway} className="dim-runway">
-          <div className="dim-runway-inner">
-            <p className="dim-runway-kicker">Continue rolando</p>
-            <p className="dim-runway-title">{next ? <>Próxima dimensão: {next.name}</> : <>De volta ao espaço</>}</p>
-            <button type="button" className="dim-runway-btn" onClick={onContinue}>
-              {next ? "Seguir viagem" : "Voltar ao espaço"}
-            </button>
-          </div>
-        </div>
+        <div ref={runway} className="dim-runway" aria-hidden />
       </div>
     </div>
   );

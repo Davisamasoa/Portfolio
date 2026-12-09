@@ -5,7 +5,7 @@
  */
 import * as THREE from "three";
 import type { PortalConfig, PortalPlacement } from "../../core/types";
-import { APPROACH, poseAt, segmentAt, type Journey } from "../path";
+import { APPROACH, diveTarget, poseAt, segmentAt, type Journey } from "../path";
 import { createPortal, type PortalHandle } from "../portals/factory";
 import { starsFragment, starsVertex } from "../portals/shaders";
 import { QUALITY_PROFILE, type Quality } from "../quality";
@@ -175,11 +175,19 @@ export function createSpace(o: SpaceOptions): SpaceController {
     const t = frame.t;
     const seg = segmentAt(o.journey, t);
     const u = t - seg;
-    const near = u > APPROACH ? (u - APPROACH) / (1 - APPROACH) : 0;
+    // `near` is the dive: only a click dives into a portal; scrolling flies past
+    const di = frame.diveIndex;
+    const near = di >= 0 ? frame.dive : 0;
 
     const pose = poseAt(o.journey, t);
     goalPos.set(...pose.position);
     goalTarget.set(...pose.target);
+    if (di >= 0 && frame.dive > 0) {
+      const k = frame.dive * frame.dive * (1.6 - 0.6 * frame.dive);
+      const p = o.portals[di].placement;
+      goalPos.lerp(tmp.set(...diveTarget(p)), k);
+      goalTarget.lerp(tmp.set(p.position[0], p.position[1], p.position[2] - 4), Math.min(1, frame.dive * 1.5));
+    }
     // The pointer moves the camera sideways a little; less so in the dive
     const sway = (1 - near) * (o.reducedMotion ? 0 : 1);
     tmp.set(ptr.x * 0.55 * sway, ptr.y * 0.32 * sway, 0);
@@ -209,9 +217,9 @@ export function createSpace(o: SpaceOptions): SpaceController {
       const visible = d < 150 && p.group.position.z < pos.z + 3;
       p.group.visible = visible;
       if (d < 110 || i <= seg + 2) p.load(loader);
-      const pn = i === seg ? near : 0;
+      const pn = i === di ? near : 0;
       const opacity = Math.min(1, Math.max(0, (130 - d) / 50));
-      if (visible) p.update(camera, time, { near: pn, hover: frame.hover === i ? 1 : 0, opacity, live: d < 55 || i === seg });
+      if (visible) p.update(camera, time, { near: pn, hover: frame.hover === i ? 1 : 0, opacity, live: d < 55 || i === seg, focus: Math.min(1, Math.max(0, (34 - d) / 26)) });
 
       if (visible && k < 4 && p.group.position.z < pos.z - 1) {
         const s = project(i);
@@ -227,10 +235,11 @@ export function createSpace(o: SpaceOptions): SpaceController {
       const label = labels[i];
       if (label) {
         tmp.set(p.group.position.x, p.group.position.y - p.radius * 1.22, p.group.position.z).project(camera);
-        const focus = i === seg || (u < 0.3 && i > seg && i <= seg + 2);
+        const focus = (i === seg && u < APPROACH + 0.12) || (u < 0.3 && i > seg && i <= seg + 2);
         const show = visible && focus && tmp.z < 1 && d > 4 && near < 0.25 ? Math.min(1, Math.max(0, (40 - d) / 14)) : 0;
         label.style.transform = `translate3d(${((tmp.x * 0.5 + 0.5) * w).toFixed(1)}px, ${((-tmp.y * 0.5 + 0.5) * h).toFixed(1)}px, 0) translate(-50%, 0)`;
         label.style.opacity = show.toFixed(3);
+        label.toggleAttribute("data-ready", i === seg && Math.abs(u - APPROACH) < 0.15 && di < 0);
         label.style.visibility = show > 0.02 ? "visible" : "hidden";
       }
     }
@@ -245,9 +254,9 @@ export function createSpace(o: SpaceOptions): SpaceController {
     stars.mat.uniforms.uTime.value = time;
 
     // The space takes on the colour of the portal ahead as the camera closes in
-    const c = colors[seg];
+    const c = colors[di >= 0 ? di : seg];
     if (c) {
-      const a = Math.min(1, near * 1.2 + (u > APPROACH * 0.5 ? (u - APPROACH * 0.5) * 0.6 : 0));
+      const a = Math.min(1, near * 1.2 + Math.max(0, 1 - Math.abs(u - APPROACH) * 3) * 0.35);
       o.stage.style.setProperty("--tint", `${Math.round(c.r * 900)}, ${Math.round(c.g * 900)}, ${Math.round(c.b * 900)}`);
       o.stage.style.setProperty("--tint-a", a.toFixed(3));
     }

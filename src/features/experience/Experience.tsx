@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ProjectDefinition } from "@/core/types";
 import { layoutPortals } from "@/engine/layout";
-import { APPROACH, createJourney, enterProgress, segmentAt, viewProgress } from "@/engine/path";
+import { APPROACH, createJourney, segmentAt, viewProgress } from "@/engine/path";
 import { detectQuality, type Quality } from "@/engine/quality";
 import type { SpaceController } from "@/engine/space/scene";
 import { dispatch, frame, getState, useExperience } from "@/engine/store";
@@ -61,37 +61,63 @@ export function Experience({ projects, initial, basePath, projectBase, children,
 
   // ---- entering and leaving universes ------------------------------------------------
 
+  const dive = useRef<gsap.core.Tween | null>(null);
+
+  /** Dive into portal i (in view) and open its universe as the camera reaches the surface. */
   const enter = useCallback(
     (i: number, opts: { instant?: boolean } = {}) => {
       const p = projects[i];
       if (!p || !dispatch({ type: "ENTER", id: p.slug })) return;
       flight.current?.kill();
+      dive.current?.kill();
       lock(true);
-      frame.goal = enterProgress(i);
-      if (opts.instant) frame.t = frame.goal;
-      const from = space.current?.project(i) ?? null;
-      layer.current?.open(from, opts.instant ?? false, () => {
-        dispatch({ type: "ENTERED" });
-        space.current?.setPaused(true);
-      });
+      preloadUniverse(p.universe?.component);
+      frame.diveIndex = i;
+      const open = () =>
+        layer.current?.open(space.current?.project(i) ?? null, opts.instant ?? false, () => {
+          dispatch({ type: "ENTERED" });
+          space.current?.setPaused(true);
+        });
+      if (opts.instant) {
+        frame.dive = 1;
+        open();
+      } else {
+        let opened = false;
+        dive.current = gsap.to(frame, {
+          dive: 1,
+          duration: 1.25,
+          ease: "power2.in",
+          onUpdate: () => {
+            if (!opened && frame.dive > 0.82) {
+              opened = true;
+              open();
+            }
+          },
+        });
+      }
       if (window.location.pathname !== projectPath(p.slug)) window.history.pushState({ slug: p.slug }, "", projectPath(p.slug));
       document.title = p.seo.title;
     },
     [projects, projectPath],
   );
 
-  /** Leave the universe. `onward`: continue the journey past the portal; otherwise back out in front of it. */
+  /**
+   * Leave the universe: the camera pulls back out of the portal and stops in front of it.
+   * `onward`: the content has already scrolled away (the runway), so it just fades;
+   * otherwise it folds back into the portal's outline.
+   */
   const leave = useCallback(
     (onward: boolean, then?: () => void) => {
       const s = getState();
       const i = index(s.active);
       if (i < 0 || !dispatch({ type: "EXIT" })) return;
+      dive.current?.kill();
       space.current?.setPaused(false);
-      const t = onward ? Math.min(i + 1 + 0.04, journey.length) : viewProgress(i);
       lock(false);
-      scrollToT(t);
-      frame.goal = t;
-      if (!onward) frame.t = Math.max(frame.t - 0.05, t);
+      scrollToT(viewProgress(i));
+      frame.goal = viewProgress(i);
+      frame.diveIndex = i;
+      dive.current = gsap.to(frame, { dive: 0, duration: onward ? 0.6 : 1.1, ease: "power2.out" });
       layer.current?.close(onward ? null : () => space.current?.project(i) ?? null, () => {
         dispatch({ type: "EXITED" });
         if (window.location.pathname !== basePath) window.history.pushState({}, "", basePath);
@@ -99,59 +125,71 @@ export function Experience({ projects, initial, basePath, projectBase, children,
         then?.();
       });
     },
-    [index, journey.length, basePath],
+    [index, basePath],
   );
 
-  /** Fly to portal i and through it. Long trips pass through every portal on the way. */
-  const go = useCallback(
-    (i: number) => {
-      const s = getState();
-      if (s.phase === "universe" || s.phase === "entering") {
-        if (s.active === projects[i]?.slug) return;
-        leave(false, () => go(i));
-        return;
-      }
-      if (s.phase === "exiting" || !projects[i]) return;
+  /** Fly to journey progress `to`, heading for portal i. The flight crosses other portals without opening them. */
+  const fly = useCallback(
+    (i: number, to: number, onDone?: () => void) => {
       dispatch({ type: "FLY", id: projects[i].slug });
       preloadUniverse(projects[i].universe?.component);
       flight.current?.kill();
       const from = window.scrollY / segPx();
-      const to = enterProgress(i) + 0.005;
       const proxy = { t: from };
-      const dist = Math.abs(to - from);
       flight.current = gsap.to(proxy, {
         t: to,
-        duration: Math.min(1.2 + dist * 0.55, 4),
+        duration: Math.min(1.1 + Math.abs(to - from) * 0.55, 4),
         ease: "power2.inOut",
         onUpdate: () => scrollToT(proxy.t),
+        onComplete: () => {
+          flight.current = null;
+          onDone?.();
+        },
       });
     },
-    [projects, leave],
+    [projects],
   );
 
-  /** Fly to the view in front of portal i without entering. */
+  /** Fly to the view in front of portal i, without entering. */
   const look = useCallback(
     (i: number) => {
       if (getState().phase !== "space" || i < 0 || i >= projects.length) return;
-      flight.current?.kill();
-      const proxy = { t: window.scrollY / segPx() };
-      flight.current = gsap.to(proxy, { t: viewProgress(i), duration: 1.3, ease: "power2.inOut", onUpdate: () => scrollToT(proxy.t) });
+      fly(i, viewProgress(i), () => dispatch({ type: "CANCEL" }));
     },
-    [projects.length],
+    [projects.length, fly],
+  );
+
+  /**
+   * Navigate to portal i. Scrolling only travels; this is how a universe opens: a click on
+   * the portal in view dives into it, a click on any other one flies to it first.
+   */
+  const go = useCallback(
+    (i: number) => {
+      const s = getState();
+      if (!projects[i]) return;
+      if (s.phase === "universe" || s.phase === "entering") {
+        if (s.active === projects[i].slug) return;
+        leave(false, () => look(i));
+        return;
+      }
+      if (s.phase === "exiting") return;
+      const t = window.scrollY / segPx();
+      const inView = segmentAt(journey, t) === i && Math.abs(t - viewProgress(i)) < 0.15;
+      if (inView) enter(i);
+      else look(i);
+    },
+    [projects, journey, leave, look, enter],
   );
 
   const initialTitle = useRef("");
 
-  // While the runway folds the universe away, the space runs again and the camera flies on
-  const onRunway = useCallback(
-    (k: number) => {
-      const i = index(getState().active);
-      if (i < 0 || getState().phase !== "universe") return;
-      space.current?.setPaused(k <= 0);
-      if (k > 0) frame.goal = enterProgress(i) + k * (i + 1.04 - enterProgress(i));
-    },
-    [index],
-  );
+  // While the runway scrolls the universe away, the space runs again and the camera backs out
+  const onRunway = useCallback((k: number) => {
+    if (getState().phase !== "universe") return;
+    space.current?.setPaused(k <= 0);
+    dive.current?.kill();
+    frame.dive = 1 - k * 0.9;
+  }, []);
 
   // ---- boot ---------------------------------------------------------------------------
 
@@ -190,8 +228,8 @@ export function Experience({ projects, initial, basePath, projectBase, children,
       const i = index(initial ?? null);
       if (i >= 0) {
         dispatch({ type: "READY" });
-        scrollToT(enterProgress(i));
-        frame.goal = frame.t = enterProgress(i);
+        scrollToT(viewProgress(i));
+        frame.goal = frame.t = viewProgress(i);
         enter(i, { instant: true });
         dispatch({ type: "ENTERED" });
         space.current.setPaused(true);
@@ -213,7 +251,6 @@ export function Experience({ projects, initial, basePath, projectBase, children,
 
   useEffect(() => {
     if (!quality || quality === "fallback") return;
-    let prev = window.scrollY / segPx();
     const onScroll = () => {
       const s = getState();
       if (s.phase === "universe" || s.phase === "entering" || s.phase === "exiting") return;
@@ -221,15 +258,6 @@ export function Experience({ projects, initial, basePath, projectBase, children,
       frame.goal = t;
       const seg = segmentAt(journey, t);
       if (t - seg > APPROACH * 0.4) preloadUniverse(projects[seg]?.universe?.component);
-      // Crossing a portal's surface going forward opens its universe. Only the portal the
-      // scroll stopped in counts: a long jump passes through the others.
-      const at = enterProgress(seg);
-      if (t > prev && prev < at && t >= at && t < seg + 1 && (s.phase === "space" || s.target === projects[seg].slug)) {
-        prev = t;
-        enter(seg);
-        return;
-      }
-      prev = t;
       if (heroRef.current) {
         const k = Math.min(1, t / 0.28);
         heroRef.current.style.opacity = String(1 - k);
@@ -324,6 +352,9 @@ export function Experience({ projects, initial, basePath, projectBase, children,
               >
                 <span className="dim-label-name">{p.name}</span>
                 <span className="dim-label-cat">{p.category}</span>
+                <span className="dim-label-enter" aria-hidden>
+                  Entrar <span>↗</span>
+                </span>
               </button>
             ))}
           </div>
@@ -337,7 +368,7 @@ export function Experience({ projects, initial, basePath, projectBase, children,
 
       <Hud fallback={fallback} projects={projects} activeIndex={index(state.active)} phase={state.phase} onGo={go} onBack={() => leave(false)} onNext={() => leave(true)} projectPath={projectPath} />
 
-      {!fallback && <UniverseLayer ref={layer} project={active} next={active ? projects[index(active.slug) + 1] ?? null : null} onContinue={() => leave(true)} onRunway={onRunway} />}
+      {!fallback && <UniverseLayer ref={layer} project={active} onContinue={() => leave(true)} onRunway={onRunway} />}
 
       <div className="dim-fallback-content">{children}</div>
     </div>
