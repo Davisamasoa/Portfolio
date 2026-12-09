@@ -206,9 +206,16 @@ export function createSpace(o: SpaceOptions): SpaceController {
   // and follows the camera's turns with a lag, so it drifts across the sky instead of
   // vanishing behind the viewer during a flight
   const sun = makeSun();
-  bgScene.add(sun.mesh);
+  // Its own pass, after the bent background and before the portals: the lensing would
+  // otherwise tear it every time a portal crosses it
+  const sunScene = new THREE.Scene();
+  sunScene.add(sun.mesh);
   const sunSmooth = new THREE.Vector3();
   let sunFade = 1;
+  const tint = new THREE.Vector3(255, 170, 90);
+  const tintS = tint.clone();
+  let tintA = 0;
+  let tintAS = 0;
   const colors = o.portals.map(({ config }) => new THREE.Color(config.color).multiplyScalar((config.intensity ?? 0.7) * 0.11));
   const loader = new THREE.TextureLoader();
 
@@ -428,19 +435,22 @@ export function createSpace(o: SpaceOptions): SpaceController {
     }
     stars.mat.uniforms.uTime.value = time;
 
-    // The space takes on the colour of the portal ahead as the camera closes in
+    // The space is warmed by the sun; the portal ahead takes over as the camera closes in.
+    // One continuous blend, so passing from one portal to the next never flips the colour
     const c = colors[di >= 0 ? di : seg];
-    if (c) {
-      const a = Math.min(1, near * 1.2 + Math.max(0, 1 - Math.abs(u - APPROACH) * 3) * 0.35);
-      o.stage.style.setProperty("--tint", `${Math.round(c.r * 900)}, ${Math.round(c.g * 900)}, ${Math.round(c.b * 900)}`);
-      o.stage.style.setProperty("--tint-a", a.toFixed(3));
-    }
-    // Outside the portals the space is warmed by the sun's light; a portal close by wins
-    const sunA = (0.45 + aboutK * 0.45) * (1 - near);
-    if (!c || sunA > Math.min(1, near * 1.2 + Math.max(0, 1 - Math.abs(u - APPROACH) * 3) * 0.35)) {
-      o.stage.style.setProperty("--tint", "255, 170, 90");
-      o.stage.style.setProperty("--tint-a", sunA.toFixed(3));
-    }
+    const pa = c ? Math.min(1, near * 1.2 + Math.max(0, 1 - Math.abs(u - APPROACH) * 3) * 0.35) : 0;
+    const sa = (0.45 + aboutK * 0.45) * (1 - near);
+    const total = pa + sa;
+    if (total > 0.001) {
+      const wp = pa / total;
+      const cr = c ? c.r * 900 : 0, cg = c ? c.g * 900 : 0, cb = c ? c.b * 900 : 0;
+      tint.set(255 + (cr - 255) * wp, 170 + (cg - 170) * wp, 90 + (cb - 90) * wp);
+      tintA = Math.min(1, Math.max(pa, sa));
+    } else tintA = 0;
+    tintS.lerp(tint, 1 - Math.exp(-dt * 4));
+    tintAS += (tintA - tintAS) * (1 - Math.exp(-dt * 4));
+    o.stage.style.setProperty("--tint", `${Math.round(tintS.x)}, ${Math.round(tintS.y)}, ${Math.round(tintS.z)}`);
+    o.stage.style.setProperty("--tint-a", tintAS.toFixed(3));
 
     renderer.setRenderTarget(bgRT);
     renderer.clear();
@@ -448,6 +458,7 @@ export function createSpace(o: SpaceOptions): SpaceController {
     renderer.setRenderTarget(null);
     renderer.clear();
     renderer.render(compScene, compCam);
+    renderer.render(sunScene, camera);
     renderer.render(scene, camera);
 
     // Adapt resolution when frames run long
