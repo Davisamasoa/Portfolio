@@ -21,7 +21,7 @@ export function AboutStacks({ projects, title, hint, usedIn }: { projects: Item[
   const light = (tech: string | null) => {
     setOn(tech);
     const slugs = tech ? projects.filter((p) => p.stack.includes(tech)).map((p) => p.slug) : [];
-    window.dispatchEvent(new CustomEvent("dim:lit", { detail: slugs }));
+    window.dispatchEvent(new CustomEvent("dim:lit", { detail: { tech, slugs } }));
   };
   const used = on ? projects.filter((p) => p.stack.includes(on)) : [];
 

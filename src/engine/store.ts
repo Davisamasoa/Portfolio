@@ -50,4 +50,6 @@ export const frame = {
   hover: -1,
   /** Portals lit from outside the space (a technology hovered in About), by index. */
   lit: [] as number[],
+  /** Technology lit in the constellation (index into its items), or -1. */
+  litTech: -1,
 };

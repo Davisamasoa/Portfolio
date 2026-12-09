@@ -5,8 +5,9 @@
  */
 import * as THREE from "three";
 import type { PortalConfig, PortalPlacement } from "../../core/types";
-import { APPROACH, arcLift, arcPose, diveTarget, segmentAt, viewAt, type CameraPose, type Journey, type Vec3 } from "../path";
+import { APPROACH, arcLift, arcPose, diveTarget, sectionProgress, segmentAt, viewAt, type CameraPose, type Journey, type Vec3 } from "../path";
 import { createPortal, type PortalHandle } from "../portals/factory";
+import { makeConstellation, type ConstellationItem } from "./constellation";
 import { compositeFragment, compositeVertex, dustFragment, dustVertex, skyFragment, skyVertex, starsFragment, starsVertex } from "./shaders";
 import { QUALITY_PROFILE, type Quality } from "../quality";
 import { frame } from "../store";
@@ -19,6 +20,8 @@ export interface SpaceOptions {
   quality: Exclude<Quality, "fallback">;
   reducedMotion: boolean;
   labels: () => (HTMLElement | null)[];
+  /** Technologies drawn as stars over the portals, near the about station. */
+  constellation?: ConstellationItem[];
   onFail: () => void;
 }
 
@@ -195,6 +198,9 @@ export function createSpace(o: SpaceOptions): SpaceController {
     scene.add(h.group);
     return h;
   });
+  const constellation = o.constellation?.length ? makeConstellation(o.constellation, portals.map((p) => p.group.position), dpr) : null;
+  if (constellation) scene.add(constellation.group);
+  const aboutT = sectionProgress(o.journey, "sobre");
   const colors = o.portals.map(({ config }) => new THREE.Color(config.color).multiplyScalar((config.intensity ?? 0.7) * 0.11));
   const loader = new THREE.TextureLoader();
 
@@ -335,6 +341,8 @@ export function createSpace(o: SpaceOptions): SpaceController {
     let k = 0;
     const labels = o.labels();
     fwd.set(0, 0, -1).applyQuaternion(camera.quaternion);
+    // The constellation shows only around the about station
+    constellation?.update(time, dt, frame.litTech, Math.max(0, 1 - Math.abs(frame.t - aboutT) / 0.6) ** 2);
     // Past the last portal (about, contact) the whole line of them stays in sight
     const far = Math.min(1, Math.max(0, frame.t - portals.length + 0.5)) * 110;
     for (let i = 0; i < portals.length; i++) {
@@ -487,6 +495,7 @@ export function createSpace(o: SpaceOptions): SpaceController {
       stars.points.geometry.dispose();
       stars.mat.dispose();
       dust.dispose();
+      constellation?.dispose();
       sky.dispose();
       bgRT.dispose();
       composite.dispose();

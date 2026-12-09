@@ -58,10 +58,10 @@ export function About({ id = "sobre" }: { id?: string }) {
           <p className="about-course">{m.study.course}</p>
           <p className="about-school">{m.study.school}</p>
           <p className="about-since">
-            {m.study.sinceLabel} {m.study.since} · {m.study.codeLabel} {m.study.code}
+            {m.study.sinceLabel} {m.study.since}, {m.study.codeLabel} {m.study.code}
           </p>
           <p className="about-art">
-            <span>{m.art.title}</span> {m.art.items.join(" · ")}
+            <span>{m.art.title}</span> {m.art.items.join(", ")}
           </p>
         </div>
       </div>
@@ -134,8 +134,8 @@ export function FallbackProject({ project: p, basePath }: { project: ProjectDefi
       </a>
       <h1>{p.name}</h1>
       <p className="fb-cat">
-        {p.category} · {p.role}
-        {p.status ? ` · ${p.status}` : ""}
+        {p.category}, {p.role}
+        {p.status ? `, ${p.status}` : ""}
       </p>
       <p className="fb-lead">{p.content.line}</p>
       {/* eslint-disable-next-line @next/next/no-img-element */}

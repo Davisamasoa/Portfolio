@@ -20,6 +20,7 @@ Um portal é uma fenda no espaço, não uma moldura.
 - Interior: as imagens ficam numa profundidade atrás da superfície (interior mapping), com desfoque e redemoinho, e somem numa garganta escura perto da borda.
 - Borda: um filamento fino de luz curvada, que pisca e se quebra em trechos. Nada de aro neon.
 - Em volta: um vórtice de matéria tênue (`twist`, `spin`) e partículas sugadas em espiral até a borda (`inflow`).
+- Constelação (`space/constellation.ts`): cada tecnologia dos projetos vira uma estrela perto dos portais onde foi usada, ligada a eles por fios de luz; aparece perto da estação Sobre e acende com `frame.litTech`.
 - Acesos por fora: `frame.lit` (índices) faz portais brilharem e os outros recuarem; o Sobre usa isso ao passar o mouse numa tecnologia.
 - Lente: na composição final (`space/shaders.ts`), o céu e as estrelas atrás de cada portal são curvados como por uma massa (anel de Einstein), e a cor dele se espalha na poeira quando a câmera se aproxima. Não há halo circular.
 

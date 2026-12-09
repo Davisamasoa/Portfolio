@@ -35,7 +35,7 @@ export default function SabbataiUniverse({ project: p, scroller }: UniverseProps
 
       <header className="sbu-open">
         <p className="sbu-label" data-reveal>
-          {p.category} · {p.role}
+          {p.category}, {p.role}
         </p>
         <h1 className="sbu-name" data-reveal>
           {p.name}
@@ -55,7 +55,7 @@ export default function SabbataiUniverse({ project: p, scroller }: UniverseProps
           <div id={`sbu-f${i + 1}`} className="sbu-frame" {...specimenProps(c.shape, `sbu-f${i + 1}`)} />
           <div className="sbu-text">
             <p className="sbu-label" data-reveal>
-              {String(i + 1).padStart(2, "0")} · {c.label}
+              {String(i + 1).padStart(2, "0")}&nbsp;&nbsp;{c.label}
             </p>
             <h2 className="sbu-commodity" data-reveal>
               {c.name}

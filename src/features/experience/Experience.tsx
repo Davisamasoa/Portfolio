@@ -58,6 +58,12 @@ export function Experience({ projects, initial, basePath, projectBase, children,
 
   const placements = useMemo(() => layoutPortals(projects), [projects]);
   const journey = useMemo(() => createJourney(placements), [placements]);
+  // Every technology across the projects, and which portals used it (the constellation)
+  const techs = useMemo(() => {
+    const m = new Map<string, number[]>();
+    projects.forEach((p, i) => p.stack.forEach((s) => m.set(s, [...(m.get(s) ?? []), i])));
+    return [...m].map(([name, portals]) => ({ name, portals }));
+  }, [projects]);
   const index = useCallback((slug: string | null) => projects.findIndex((p) => p.slug === slug), [projects]);
 
   const segPx = () => window.innerHeight * SEGMENT_VH;
@@ -267,6 +273,7 @@ export function Experience({ projects, initial, basePath, projectBase, children,
           quality,
           reducedMotion: reduced,
           labels: () => labelRefs.current,
+          constellation: techs,
           onFail: () => setQuality("fallback"),
         });
       } catch {
@@ -326,7 +333,10 @@ export function Experience({ projects, initial, basePath, projectBase, children,
       el.style.transform = `translate3d(0, ${((1 - k) * 28).toFixed(1)}px, 0)`;
       el.style.visibility = k > 0.01 ? "visible" : "hidden";
       el.toggleAttribute("data-on", k > 0.6);
-      if (el === aboutRef.current && k < 0.3 && frame.lit.length) frame.lit = [];
+      if (el === aboutRef.current && k < 0.3 && frame.lit.length) {
+        frame.lit = [];
+        frame.litTech = -1;
+      }
     };
     onScroll();
     syncRef.current = onScroll;
@@ -369,12 +379,14 @@ export function Experience({ projects, initial, basePath, projectBase, children,
     window.addEventListener("popstate", onPop);
     // About lights portals by technology and can fly to one
     const onLit = (e: Event) => {
-      const slugs = (e as CustomEvent<string[]>).detail;
+      const { tech, slugs } = (e as CustomEvent<{ tech: string | null; slugs: string[] }>).detail;
       frame.lit = projects.flatMap((p, i) => (slugs.includes(p.slug) ? [i] : []));
+      frame.litTech = tech ? techs.findIndex((x) => x.name === tech) : -1;
     };
     const onGoTo = (e: Event) => {
       const i = projects.findIndex((p) => p.slug === (e as CustomEvent<string>).detail);
       frame.lit = [];
+      frame.litTech = -1;
       if (i >= 0) look(i);
     };
     window.addEventListener("dim:lit", onLit);
@@ -389,7 +401,7 @@ export function Experience({ projects, initial, basePath, projectBase, children,
       window.removeEventListener("dim:lit", onLit);
       window.removeEventListener("dim:go", onGoTo);
     };
-  }, [quality, journey, projects, enter, leave, go, look, index, projectPath]);
+  }, [quality, journey, projects, techs, enter, leave, go, look, index, projectPath]);
 
   // Click and hover on the canvas
   const onStageMove = (e: React.PointerEvent) => {
