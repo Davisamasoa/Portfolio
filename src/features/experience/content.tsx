@@ -36,14 +36,13 @@ export function Hero({ count }: { count: number }) {
 
 export function About({ id = "sobre" }: { id?: string }) {
   const m = t.manifest;
-  const year = new Date().getFullYear();
   return (
     <section className="outro about" id={id} aria-labelledby={`${id}-title`}>
       <div className="about-who">
         <img className="about-photo" src={profile.photo} alt={m.photoAlt} width={96} height={120} loading="lazy" decoding="async" />
         <span>Sobre mim</span>
       </div>
-      <h2 id={`${id}-title`} className="outro-title">
+      <h2 id={`${id}-title`} className="outro-title about-title">
         {m.title}.
       </h2>
       <p className="outro-text">{m.bio}</p>
@@ -58,15 +57,9 @@ export function About({ id = "sobre" }: { id?: string }) {
           <p className="about-label">{m.study.title}</p>
           <p className="about-course">{m.study.course}</p>
           <p className="about-school">{m.study.school}</p>
-          {/* 2021 (first code) to today, with the year UFOP began marked on the way */}
-          <div className="about-line" style={{ "--k": (m.study.since - m.study.code) / (year - m.study.code + 0.5) } as React.CSSProperties}>
-            <span>{m.study.code}</span>
-            <i aria-hidden />
-            <span>{m.study.now}</span>
-            <span>
-              {m.study.codeLabel} {m.study.code} · {m.study.sinceLabel} {m.study.since}
-            </span>
-          </div>
+          <p className="about-since">
+            {m.study.sinceLabel} {m.study.since} · {m.study.codeLabel} {m.study.code}
+          </p>
           <p className="about-art">
             <span>{m.art.title}</span> {m.art.items.join(" · ")}
           </p>

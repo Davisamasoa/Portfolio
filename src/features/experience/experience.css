@@ -297,44 +297,47 @@ html:has(.dim) { background: #03040a; }
 /* About: the same voice as the closing section, seen from above the portals */
 .about-who { display: flex; align-items: center; gap: 14px; font-size: 14px; color: var(--ink-2); }
 .about-photo { width: 48px; height: 60px; object-fit: cover; border-radius: 3px; filter: grayscale(0.25); }
-.about.outro { max-width: 1100px; }
+.about.outro { max-width: 1100px; gap: clamp(14px, 2.4vh, 24px); padding-top: clamp(76px, 11vh, 110px); padding-bottom: clamp(84px, 12vh, 110px); }
+.about-title { font-size: clamp(2.4rem, min(6.4vw, 10vh), 6.6rem); }
+.about .outro-text { font-size: 16px; max-width: 54ch; }
 .about-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 40px; margin-top: 6px; align-items: start; }
 .about-label { margin: 0 0 12px; font-size: 13px; color: var(--ink-2); }
 .about-label span { margin-left: 8px; color: var(--ink-3); }
-.about-stacks ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.about-stacks ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .about-stacks li button {
   display: inline-flex; align-items: baseline; gap: 5px;
-  padding: 8px 14px; border-radius: 999px;
+  padding: 6px 12px; border-radius: 999px;
   border: 1px solid rgba(236, 234, 228, 0.18); background: rgba(236, 234, 228, 0.03);
-  color: var(--ink-2); font: inherit; font-size: 14px; cursor: pointer;
+  color: var(--ink-2); font: inherit; font-size: 13px; cursor: pointer;
   transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.2s;
 }
 .about-stacks li button sup { font-family: var(--font-geist-mono), monospace; font-size: 10px; color: var(--ink-3); }
 .about-stacks li button:hover, .about-stacks li button:focus-visible { border-color: rgba(236, 234, 228, 0.5); color: var(--ink); }
 .about-stacks li button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #05060a; }
 .about-stacks li button[aria-pressed="true"] sup { color: rgba(5, 6, 10, 0.55); }
-.about-used { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 26px; margin: 14px 0 0; font-size: 14px; }
+.about-used { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-height: 22px; margin: 10px 0 0; font-size: 14px; }
 .about-used span { font-family: var(--font-geist-mono), monospace; font-size: 12px; color: var(--ink-3); }
 .about-used button { padding: 0; border: 0; background: none; color: var(--ink); font: inherit; cursor: pointer; animation: about-in 0.35s ease both; }
 .about-used button i { font-style: normal; color: var(--ink-3); }
 .about-used button:hover { text-decoration: underline; text-underline-offset: 4px; }
 .about-study { display: grid; gap: 4px; }
-.about-course { margin: 0; font-size: 24px; letter-spacing: -0.02em; color: var(--ink); }
+.about-course { margin: 0; font-size: 22px; letter-spacing: -0.02em; color: var(--ink); }
 .about-school { margin: 0; font-size: 14px; color: var(--ink-2); }
-.about-line { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px 12px; margin-top: 16px; font-family: var(--font-geist-mono), monospace; font-size: 12px; color: var(--ink-3); }
-.about-line i { position: relative; height: 1px; background: rgba(236, 234, 228, 0.18); }
-.about-line i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 100%; background: var(--ink-2); transform-origin: left; animation: about-grow 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-.about-line i::before { content: ""; position: absolute; top: -3px; left: calc(var(--k) * 100% - 3px); width: 7px; height: 7px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 10px rgba(236, 234, 228, 0.6); }
-.about-line span:last-child { grid-column: 1 / -1; }
-.about-art { margin: 18px 0 0; font-size: 13px; color: var(--ink-2); line-height: 1.6; }
+.about-since { margin: 8px 0 0; font-family: var(--font-geist-mono), monospace; font-size: 12px; color: var(--ink-3); }
+.about-art { margin: 14px 0 0; font-size: 13px; color: var(--ink-2); line-height: 1.6; }
 .about-art span { display: block; font-family: var(--font-geist-mono), monospace; font-size: 12px; color: var(--ink-3); }
-@keyframes about-grow { from { transform: scaleX(0); } }
 @keyframes about-in { from { opacity: 0; transform: translateY(4px); } }
 @media (max-width: 760px) {
-  .about-grid { grid-template-columns: 1fr; gap: 28px; }
+  .about-grid { grid-template-columns: 1fr; gap: 18px; }
+  .about.outro { gap: 12px; padding-top: 72px; padding-bottom: 76px; }
+  .about-title { font-size: clamp(2rem, 9.5vw, 2.6rem); }
+  .about .outro-text { font-size: 14px; line-height: 1.45; }
+  .about-label span, .about-art { display: none; }
+  .about-stacks li button { padding: 4px 9px; font-size: 12px; }
+  .about-course { font-size: 18px; }
   .dim-section:has(.about) { background: rgba(5, 6, 10, 0.55); }
 }
-@media (prefers-reduced-motion: reduce) { .about-line i::after, .about-used button { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .about-used button { animation: none; } }
 
 /* Without WebGL or JavaScript: plain pages (see the noscript rule in Page.tsx) */
 .dim-fallback-content { display: none; }
@@ -397,3 +400,8 @@ html:has(.dim) { background: #03040a; }
 .fb-project a { color: inherit; margin-right: 16px; }
 .fb-lead { font-size: 22px; letter-spacing: -0.02em; }
 .fb-back { display: inline-block; margin-bottom: 12px; }
+@media (min-width: 761px) and (max-height: 800px) {
+  .about.outro { padding-top: 64px; padding-bottom: 80px; gap: 12px; }
+  .about-photo { width: 36px; height: 45px; }
+  .about-title { font-size: clamp(2.2rem, 9vh, 5rem); }
+}
