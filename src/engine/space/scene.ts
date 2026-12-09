@@ -212,6 +212,13 @@ export function createSpace(o: SpaceOptions): SpaceController {
   sunScene.add(sun.mesh);
   const sunSmooth = new THREE.Vector3();
   let sunFade = 1;
+  // The sun's place on screen: an anchor it is pulled back to by a soft spring, pushed by
+  // the camera's turns (it lags them, as something far away seems to) and the pointer
+  const sunPos = new THREE.Vector2(0.74, 0.6);
+  const sunVel = new THREE.Vector2();
+  const prevQuat = new THREE.Quaternion();
+  const turn = new THREE.Vector3();
+  let sunReady = false;
   const tint = new THREE.Vector3(255, 170, 90);
   const tintS = tint.clone();
   let tintA = 0;
@@ -369,7 +376,26 @@ export function createSpace(o: SpaceOptions): SpaceController {
     // the camera flies past the portals (any lag reads as a jerk when the camera turns)
     // Set in screen terms, so the zoom that comes with speed doesn't slide it either
     const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    sunSmooth.set(0.74 * tv * camera.aspect, 0.6 * tv, -1).normalize().applyQuaternion(camera.quaternion);
+    if (!sunReady) {
+      prevQuat.copy(quat);
+      sunReady = true;
+    }
+    // How far the view turned this frame, in screen units (no bank)
+    turn.set(0, 0, -1).applyQuaternion(quat).applyQuaternion(prevQuat.invert());
+    prevQuat.copy(quat);
+    const kx = dt > 0 ? (-turn.x / tv / camera.aspect) / dt : 0;
+    const ky = dt > 0 ? (-turn.y / tv) / dt : 0;
+    const drift = o.reducedMotion ? 0 : 1;
+    const ax = 0.74 + Math.sin(time * 0.07) * 0.03 * drift - ptr.x * 0.025;
+    const ay = 0.6 + Math.sin(time * 0.05 + 1.3) * 0.025 * drift + ptr.y * 0.02;
+    // A critically damped spring towards the anchor, nudged by the turn: smooth, never a jerk
+    const stiff = 9, damp = 2 * Math.sqrt(stiff);
+    sunVel.x += ((ax - sunPos.x) * stiff - sunVel.x * damp + THREE.MathUtils.clamp(kx, -4, 4) * 0.9) * dt;
+    sunVel.y += ((ay - sunPos.y) * stiff - sunVel.y * damp + THREE.MathUtils.clamp(ky, -4, 4) * 0.9) * dt;
+    sunPos.addScaledVector(sunVel, dt);
+    sunPos.set(THREE.MathUtils.clamp(sunPos.x, 0.45, 0.92), THREE.MathUtils.clamp(sunPos.y, 0.35, 0.85));
+    if (sunFade < 0.05) sunVel.set(0, 0);
+    sunSmooth.set(sunPos.x * tv * camera.aspect, sunPos.y * tv, -1).normalize().applyQuaternion(camera.quaternion);
     sun.update(camera, sunSmooth, time, (1 - near) * sunFade, tv / Math.tan(THREE.MathUtils.degToRad(24)));
     // Past the last portal (about, contact) the whole line of them stays in sight
     const far = Math.min(1, Math.max(0, frame.t - portals.length + 0.5)) * 110;
