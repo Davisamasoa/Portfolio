@@ -246,6 +246,9 @@ export function createSpace(o: SpaceOptions): SpaceController {
   const vel = new THREE.Vector3();
   let roll = 0;
   const lensK = o.portals.map(({ config }) => 0.55 + (config.intensity ?? 0.7) * 0.5);
+  const lensW = o.portals.map(() => 0);
+  const ahead4: number[] = [];
+  const lensOn: { i: number; s: { x: number; y: number; r: number }; d: number; opacity: number; w: number }[] = [];
   const litK = o.portals.map(() => 0);
   // A direct flight to a far place (a station), outside the scroll: see travelTo
   let jump: { k: number; dur: number; from: CameraPose; fromT: number; to: number; done: () => void } | null = null;
@@ -379,6 +382,12 @@ export function createSpace(o: SpaceOptions): SpaceController {
     sun.update(camera, sunPoint, time, 1 - near);
     // Past the last portal (about, contact) the whole line of them stays in sight
     const far = Math.min(1, Math.max(0, frame.t - portals.length + 0.5)) * 110;
+    // Only the four nearest portals in front can bend the space: a fifth fades in as it
+    // becomes one of them, instead of popping in when a slot frees up
+    ahead4.length = 0;
+    for (let i = 0; i < portals.length; i++) if (rel.subVectors(portals[i].group.position, pos).dot(fwd) > 3) ahead4.push(i);
+    ahead4.sort((a, b) => portals[a].group.position.distanceToSquared(pos) - portals[b].group.position.distanceToSquared(pos));
+    ahead4.length = Math.min(ahead4.length, 4);
     for (let i = 0; i < portals.length; i++) {
       const p = portals[i];
       const d = p.group.position.distanceTo(pos);
@@ -394,19 +403,14 @@ export function createSpace(o: SpaceOptions): SpaceController {
       const opacity = Math.min(1, Math.max(0, (130 + far + reach * 140 - d) / 50)) * (1 - Math.max(0, -litK[i]) * 0.7);
       if (visible) p.update(camera, time, { near: pn, hover: Math.max(frame.hover === i ? 1 : 0, reach), opacity, live: d < 55 || i === seg, focus: Math.min(1, Math.max(0, (34 - d) / 26)) });
 
-      if (visible && k < 4 && ahead > 1) {
-        const s = project(i);
-        tmp.copy(p.group.position).applyMatrix4(camera.matrixWorldInverse);
-        if (s) {
-          // Lensing grows with the portal on screen; its light reaches further as we close in
-          const close = Math.min(1, Math.max(0, (30 - d) / 24));
-          lens[k].set(s.x / w, 1 - s.y / h, s.r / h, opacity * lensK[i]);
-          lensCol[k].set(colors[i].r, colors[i].g, colors[i].b).multiplyScalar(opacity * (0.25 + close * 0.9) * 0.55);
-          light[k].copy(p.group.position);
-          lightCol[k].set(colors[i].r, colors[i].g, colors[i].b).multiplyScalar(opacity * (0.5 + close));
-          k++;
-        }
-      }
+      // Lensing: wanted while in front of the camera, fading out as the portal slips past
+      // (a hard cut-off there made the bent space snap back in one frame)
+      const s = visible && ahead > 0.2 ? project(i) : null;
+      const want = s && ahead4.includes(i) ? smoothK(Math.min(1, Math.max(0, (ahead - 3) / 7))) : 0;
+      // Eased in (a portal joining the nearest four), followed exactly out (already smooth)
+      lensW[i] = want > lensW[i] ? lensW[i] + (want - lensW[i]) * (1 - Math.exp(-dt * 3)) : want;
+      if (s && lensW[i] > 0.003) lensOn.push({ i, s, d, opacity, w: lensW[i] });
+      else if (!s) lensW[i] = Math.min(lensW[i], want);
 
       const label = labels[i];
       if (label) {
@@ -422,6 +426,17 @@ export function createSpace(o: SpaceOptions): SpaceController {
         label.style.visibility = show > 0.02 ? "visible" : "hidden";
       }
     }
+    // The nearest four take the slots; the next one fades in as it moves up (see `rank`)
+    lensOn.sort((a, b) => a.d - b.d);
+    for (const { i, s, d, opacity, w: lw } of lensOn.slice(0, 4)) {
+      const close = Math.min(1, Math.max(0, (30 - d) / 24));
+      lens[k].set(s.x / w, 1 - s.y / h, Math.min(s.r / h, 1.4), opacity * lensK[i] * lw);
+      lensCol[k].set(colors[i].r, colors[i].g, colors[i].b).multiplyScalar(opacity * (0.25 + close * 0.9) * 0.55 * lw);
+      light[k].copy(portals[i].group.position);
+      lightCol[k].set(colors[i].r, colors[i].g, colors[i].b).multiplyScalar(opacity * (0.5 + close) * lw);
+      k++;
+    }
+    lensOn.length = 0;
     for (; k < 4; k++) {
       lens[k].set(0, 0, 0, 0);
       lensCol[k].set(0, 0, 0);
