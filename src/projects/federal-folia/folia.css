@@ -44,4 +44,10 @@
 .ffu-cta:hover { transform: translate(-2px, -2px); box-shadow: 8px 8px 0 #141414; }
 .ffu-cta:active { transform: translate(4px, 4px); box-shadow: 2px 2px 0 #141414; }
 @media (max-width: 860px) { .ffu-story { grid-template-columns: 1fr; } .ffu-sticker-a { top: 4%; } .ffu-sticker-b { top: auto; bottom: 30%; } }
+@media (max-width: 600px) {
+  /* Phone: the stickers join the flow, one above the logo and one below, so none covers type */
+  .ffu-sticker { position: relative; inset: auto; }
+  .ffu-sticker-a { order: -1; justify-self: start; margin-bottom: 22px; }
+  .ffu-sticker-b { justify-self: end; margin-top: 26px; }
+  .ffu-title { margin-top: 28px; } }
 @media (prefers-reduced-motion: reduce) { .ffu-strip-track, .ffu-rays, .ffu-logo { animation: none; } .ffu [data-reveal] { transition: none; opacity: 1; transform: none; } }

@@ -21,6 +21,14 @@ interface Props {
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
+/** The address as people say it: no protocol, no www, no path. */
+const host = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+};
 
 export function Hud({ fallback, projects, activeIndex, phase, onGo, onBack, projectPath }: Props) {
   const [open, setOpen] = useState(false);
@@ -77,6 +85,23 @@ export function Hud({ fallback, projects, activeIndex, phase, onGo, onBack, proj
             <button type="button" className="dim-hud-btn dim-hud-step" onClick={() => onGo(activeIndex + 1)} aria-label={`Próxima: ${projects[activeIndex + 1].name}`}>
               Próxima
             </button>
+          )}
+          {active?.links[0] && (
+            <a
+              className="dim-hud-live"
+              href={active.links[0].url}
+              target="_blank"
+              rel="noreferrer"
+              style={{ "--c": active.portal.color } as React.CSSProperties}
+              aria-label={`${active.links[0].label} (abre em nova aba)`}
+            >
+              <span className="dim-hud-live-dot" aria-hidden />
+              <span className="dim-hud-live-host">{host(active.links[0].url)}</span>
+              <span className="dim-hud-live-short">Ver site</span>
+              <span className="dim-hud-live-arrow" aria-hidden>
+                ↗
+              </span>
+            </a>
           )}
           <button ref={trigger} type="button" className="dim-hud-btn" aria-expanded={open} aria-controls="dim-index" onClick={() => setOpen((o) => !o)}>
             Índice <span className="dim-hud-count">{pad(projects.length)}</span>

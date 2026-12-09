@@ -52,9 +52,21 @@
 .sbu-cell-name { font-size: 13px; }
 .sbu-links a { display: inline-flex; align-items: center; gap: 10px; height: 48px; padding: 0 24px; border-radius: 999px; background: #f4f4f2; color: #000; font-size: 15px; font-weight: 400; text-decoration: none; }
 @media (max-width: 860px) {
-  .sbu-frame-open { grid-column: 1 / -1; grid-row: 2; justify-self: center; width: 84%; }
-  .sbu-line { grid-column: 1 / -1; grid-row: 4; margin-top: 20px; }
-  .sbu-chapter .sbu-frame, .sbu-chapter[data-side="r"] .sbu-frame { grid-column: 1 / -1; grid-row: 1; width: 80%; }
-  .sbu-chapter .sbu-text, .sbu-chapter[data-side="r"] .sbu-text { grid-column: 1 / -1; grid-row: 2; }
+  /* Phone: each part is as tall as what it holds, the specimen sized to fill its frame */
+  .sbu-open { grid-template-rows: auto 1fr auto auto; padding: 88px var(--g) 28px; }
+  .sbu-coord { top: 88px; }
+  .sbu-frame-open { grid-column: 1 / -1; grid-row: 2; align-self: center; justify-self: center; width: min(100%, 52svh); }
+  .sbu-name { font-size: clamp(4rem, 24vw, 8rem); }
+  .sbu-line { grid-column: 1 / -1; grid-row: 4; margin: 18px 0 0; }
+  .sbu-chapter { min-height: 0; gap: 0; padding: 48px var(--g) 56px; align-items: start; }
+  .sbu-chapter .sbu-frame, .sbu-chapter[data-side="r"] .sbu-frame { grid-column: 1 / -1; grid-row: 1; width: min(88%, 46svh); }
+  .sbu-chapter .sbu-text, .sbu-chapter[data-side="r"] .sbu-text { grid-column: 1 / -1; grid-row: 2; margin-top: 8px; }
+  .sbu-commodity { margin: 10px 0 18px; font-size: clamp(3.2rem, 17vw, 5rem); }
+  .sbu-body, .sbu-list li { font-size: 16px; }
+  .sbu-table { padding: 56px var(--g) 120px; }
+  .sbu-cells { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 20px 0 32px; }
+  .sbu-cells li { padding: 10px; }
+  .sbu-cell-sym { font-size: 2rem; }
+  .sbu-cell-name { font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .sbu [data-reveal] { transition: none; opacity: 1; transform: none; } }

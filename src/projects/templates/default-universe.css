@@ -13,8 +13,8 @@
 .du-cover { overflow: hidden; border-radius: 10px; aspect-ratio: 16 / 9.5; box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.45), 0 0 0 1px color-mix(in srgb, var(--u-fg) 12%, transparent); }
 .du-cover img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; transform: scale(1.08); transition: transform 2.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .du-cover[data-in] img { transform: none; }
-.du-kicker { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; font-family: var(--font-geist-mono), monospace; font-size: 12px; color: var(--u-muted); }
-.du-pill { padding: 5px 10px; border-radius: 999px; background: var(--u-fg); color: var(--u-bg); font-size: 11px; }
+.du-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 14px; font-family: var(--font-geist-mono), monospace; font-size: 12px; color: var(--u-muted); }
+.du-pill { flex: none; white-space: nowrap; padding: 5px 10px; border-radius: 999px; background: var(--u-fg); color: var(--u-bg); font-size: 11px; }
 .du-open h1 { margin: 0; font-size: clamp(3.4rem, 13vw, 13rem); font-weight: 600; letter-spacing: -0.065em; line-height: 0.82; }
 .du-line { margin: 0; padding: 14vh var(--pad); max-width: 22ch; font-size: clamp(1.7rem, 4.2vw, 3.8rem); font-weight: 500; letter-spacing: -0.04em; line-height: 1.02; text-wrap: balance; }
 .du-story { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(24px, 4vw, 56px); padding: 0 var(--pad) 14vh; }
