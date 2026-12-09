@@ -297,10 +297,17 @@ html:has(.dim) { background: #03040a; }
 /* About: the same voice as the closing section, seen from above the portals */
 .about-who { display: flex; align-items: center; gap: 14px; font-size: 14px; color: var(--ink-2); }
 .about-photo { width: 48px; height: 60px; object-fit: cover; border-radius: 3px; filter: grayscale(0.25); }
-.about.outro { max-width: 1100px; gap: clamp(14px, 2.4vh, 24px); padding-top: clamp(76px, 11vh, 110px); padding-bottom: clamp(84px, 12vh, 110px); }
+.about.outro { max-width: 900px; gap: clamp(14px, 2.4vh, 24px); padding-top: clamp(76px, 11vh, 110px); padding-bottom: clamp(76px, 9vh, 88px); }
 .about-title { font-size: clamp(2.4rem, min(6.4vw, 10vh), 6.6rem); }
-.about .outro-text { font-size: 16px; max-width: 54ch; }
-.about-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 40px; margin-top: 6px; align-items: start; }
+.about-col { display: grid; gap: clamp(14px, 2.4vh, 22px); width: min(100%, 640px); }
+.about .outro-text { font-size: 16px; max-width: none; }
+.about-rows { display: grid; margin: 0; border-top: 1px solid rgba(236, 234, 228, 0.12); }
+.about-rows div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 20px; padding: 8px 0; border-bottom: 1px solid rgba(236, 234, 228, 0.12); }
+.about-rows dt { font-size: 13px; color: var(--ink-3); }
+.about-rows dd { margin: 0; font-size: 14px; color: var(--ink-2); }
+.about-rows dd b { font-weight: 400; color: var(--ink); }
+.about-rows div > dd:nth-of-type(1) { flex: 1; text-align: right; }
+.about-rows .about-since { flex-basis: 100%; text-align: right; }
 .about-label { margin: 0 0 12px; font-size: 13px; color: var(--ink-2); }
 .about-label span { margin-left: 8px; color: var(--ink-3); }
 .about-stacks ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
@@ -320,21 +327,14 @@ html:has(.dim) { background: #03040a; }
 .about-used button { padding: 0; border: 0; background: none; color: var(--ink); font: inherit; cursor: pointer; animation: about-in 0.35s ease both; }
 .about-used button i { font-style: normal; color: var(--ink-3); }
 .about-used button:hover { text-decoration: underline; text-underline-offset: 4px; }
-.about-study { display: grid; gap: 4px; }
-.about-course { margin: 0; font-size: 22px; letter-spacing: -0.02em; color: var(--ink); }
-.about-school { margin: 0; font-size: 14px; color: var(--ink-2); }
-.about-since { margin: 8px 0 0; font-family: var(--font-geist-mono), monospace; font-size: 12px; color: var(--ink-3); }
-.about-art { margin: 14px 0 0; font-size: 13px; color: var(--ink-2); line-height: 1.6; }
-.about-art span { display: block; font-family: var(--font-geist-mono), monospace; font-size: 12px; color: var(--ink-3); }
 @keyframes about-in { from { opacity: 0; transform: translateY(4px); } }
 @media (max-width: 760px) {
-  .about-grid { grid-template-columns: 1fr; gap: 18px; }
   .about.outro { gap: 12px; padding-top: 72px; padding-bottom: 76px; }
   .about-title { font-size: clamp(2rem, 9.5vw, 2.6rem); }
   .about .outro-text { font-size: 14px; line-height: 1.45; }
-  .about-label span, .about-art { display: none; }
+  .about-label span { display: none; }
+  .about-rows div:nth-child(2) { display: none; }
   .about-stacks li button { padding: 4px 9px; font-size: 12px; }
-  .about-course { font-size: 18px; }
   .dim-section:has(.about) { background: rgba(5, 6, 10, 0.55); }
 }
 @media (prefers-reduced-motion: reduce) { .about-used button { animation: none; } }

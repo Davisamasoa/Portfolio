@@ -45,25 +45,30 @@ export function About({ id = "sobre" }: { id?: string }) {
       <h2 id={`${id}-title`} className="outro-title about-title">
         {m.title}.
       </h2>
-      <p className="outro-text">{m.bio}</p>
-      <div className="about-grid">
+      {/* One column, as wide as the bio: the rows below are justified to its edges */}
+      <div className="about-col">
+        <p className="outro-text">{m.bio}</p>
+        <dl className="about-rows">
+          <div>
+            <dt>{m.study.title}</dt>
+            <dd>
+              <b>{m.study.course}</b>, UFOP
+            </dd>
+            <dd className="about-since">
+              {m.study.sinceLabel} {m.study.since}, {m.study.codeLabel} {m.study.code}
+            </dd>
+          </div>
+          <div>
+            <dt>{m.art.title}</dt>
+            <dd>{m.art.items.join(", ")}</dd>
+          </div>
+        </dl>
         <AboutStacks
           projects={t.work.projects.map((p) => ({ slug: p.slug, name: p.name, stack: p.stack }))}
           title={m.stacks.title}
           hint={m.stacks.hint}
           usedIn={m.stacks.usedIn}
         />
-        <div className="about-study">
-          <p className="about-label">{m.study.title}</p>
-          <p className="about-course">{m.study.course}</p>
-          <p className="about-school">{m.study.school}</p>
-          <p className="about-since">
-            {m.study.sinceLabel} {m.study.since}, {m.study.codeLabel} {m.study.code}
-          </p>
-          <p className="about-art">
-            <span>{m.art.title}</span> {m.art.items.join(", ")}
-          </p>
-        </div>
       </div>
     </section>
   );
