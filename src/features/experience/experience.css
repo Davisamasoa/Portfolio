@@ -321,9 +321,9 @@ html:has(.dim) { background: #03040a; }
 .about-study { display: grid; gap: 4px; }
 .about-course { margin: 0; font-size: 24px; letter-spacing: -0.02em; color: var(--ink); }
 .about-school { margin: 0; font-size: 14px; color: var(--ink-2); }
-.about-line { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 12px; margin-top: 16px; font-family: var(--font-geist-mono), monospace; font-size: 12px; color: var(--ink-3); }
+.about-line { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px 12px; margin-top: 16px; font-family: var(--font-geist-mono), monospace; font-size: 12px; color: var(--ink-3); }
 .about-line i { position: relative; height: 1px; background: rgba(236, 234, 228, 0.18); }
-.about-line i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--k) * 100%); background: var(--ink-2); transform-origin: left; animation: about-grow 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.about-line i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 100%; background: var(--ink-2); transform-origin: left; animation: about-grow 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 .about-line i::before { content: ""; position: absolute; top: -3px; left: calc(var(--k) * 100% - 3px); width: 7px; height: 7px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 10px rgba(236, 234, 228, 0.6); }
 .about-line span:last-child { grid-column: 1 / -1; }
 .about-art { margin: 18px 0 0; font-size: 13px; color: var(--ink-2); line-height: 1.6; }

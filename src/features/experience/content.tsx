@@ -58,11 +58,13 @@ export function About({ id = "sobre" }: { id?: string }) {
           <p className="about-label">{m.study.title}</p>
           <p className="about-course">{m.study.course}</p>
           <p className="about-school">{m.study.school}</p>
-          <div className="about-line" style={{ "--k": Math.min(1, (year - m.study.since) / (year - m.study.since + 1)) } as React.CSSProperties}>
-            <span>{m.study.since}</span>
+          {/* 2021 (first code) to today, with the year UFOP began marked on the way */}
+          <div className="about-line" style={{ "--k": (m.study.since - m.study.code) / (year - m.study.code + 0.5) } as React.CSSProperties}>
+            <span>{m.study.code}</span>
             <i aria-hidden />
+            <span>{m.study.now}</span>
             <span>
-              {m.study.sinceLabel} {m.study.since}, {year - m.study.since} {m.study.years}
+              {m.study.codeLabel} {m.study.code} · {m.study.sinceLabel} {m.study.since}
             </span>
           </div>
           <p className="about-art">
