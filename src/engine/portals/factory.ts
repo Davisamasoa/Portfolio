@@ -300,11 +300,15 @@ export function createPortal(cfg: PortalConfig, place: PortalPlacement, pixelRat
   const up = new THREE.Vector3(0, 1, 0);
   const id = new THREE.Quaternion();
 
+  let face = 0.35;
   const update: PortalHandle["update"] = (camera, time, o) => {
     // Turn a little towards the camera as it passes, so portals feel like objects
     m.lookAt(camera.position, group.position, up);
     look.setFromRotationMatrix(m);
-    group.quaternion.slerpQuaternions(id, look, 0.35 * (1 - o.near));
+    // Seen from behind (the camera turned around), it swings round to face it
+    const behind = camera.position.z < group.position.z - 0.5 ? 1 : 0.35;
+    face += (behind - face) * 0.06;
+    group.quaternion.slerpQuaternions(id, look, face * (1 - o.near));
     if (o.live) uniforms.uTime.value = time;
     local.copy(camera.position);
     surface.worldToLocal(local);

@@ -34,6 +34,7 @@ O motor não importa nenhum projeto. Ele recebe `ProjectDefinition[]` (dados pur
 
 ## Transições
 
+- Seções (navbar flutuante, `SpaceNav`): Início, Projetos, Sobre mim e Contato são lugares da mesma viagem. Depois do último portal a câmera gira em vez de avançar (`turnAt`, `TAIL`): olha para cima no Sobre e vira 180° no Contato, vendo os portais que ficaram para trás. A navbar voa até `sectionProgress(id)`.
 - Rolar só navega: a câmera para diante de cada portal e passa ao lado dele, nunca por dentro.
 - Clicar num portal, rótulo ou item do índice leva até a frente dele, sem entrar. Clicar no portal que já está em foco (o rótulo mostra "Entrar") faz o mergulho (`frame.dive`) e abre o universo como máscara a partir do contorno do portal.
 - Fim do universo: rolando até o fim, o conteúdo sobe e revela o espaço por trás, com a câmera recuando para a frente do portal.

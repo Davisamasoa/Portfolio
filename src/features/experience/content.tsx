@@ -30,10 +30,37 @@ export function Hero({ count }: { count: number }) {
   );
 }
 
-export function Outro() {
+export function About({ id = "sobre" }: { id?: string }) {
+  const m = t.manifest;
   return (
-    <section className="outro" id="contato" aria-labelledby="outro-title">
-      <h2 id="outro-title" className="outro-title">
+    <section className="about" id={id} aria-labelledby={`${id}-title`}>
+      <img className="about-photo" src={profile.photo} alt={m.photoAlt} width={480} height={600} loading="lazy" decoding="async" />
+      <div className="about-body">
+        <h2 id={`${id}-title`} className="about-kicker">
+          Sobre mim
+        </h2>
+        <p className="about-bio">{m.bio}</p>
+        <div className="about-cols">
+          {[m.logic, m.art, m.makes].map((g) => (
+            <div key={g.title}>
+              <h3>{g.title}</h3>
+              <ul>
+                {g.items.map((x) => (
+                  <li key={x}>{x}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function Outro({ id = "contato" }: { id?: string }) {
+  return (
+    <section className="outro" id={id} aria-labelledby={`${id}-title`}>
+      <h2 id={`${id}-title`} className="outro-title">
         O próximo universo pode ser o seu.
       </h2>
       <p className="outro-text">{t.outro.text}</p>
@@ -62,13 +89,13 @@ export function Outro() {
 export function FallbackIndex({ projects, projectPath }: { projects: ProjectDefinition[]; projectPath: (s: string) => string }) {
   return (
     <div className="fb">
-      <header className="fb-head">
+      <header className="fb-head" id="fb-inicio">
         <h1>{profile.name}</h1>
         <p>
           {t.hero.role}, {t.hero.location}. {t.work.intro}
         </p>
       </header>
-      <ol className="fb-list">
+      <ol className="fb-list" id="fb-projetos">
         {projects.map((p) => (
           <li key={p.slug}>
             <a href={projectPath(p.slug)}>
@@ -81,7 +108,8 @@ export function FallbackIndex({ projects, projectPath }: { projects: ProjectDefi
           </li>
         ))}
       </ol>
-      <Outro />
+      <About id="fb-sobre" />
+      <Outro id="fb-contato" />
     </div>
   );
 }

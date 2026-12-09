@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { defaultLayout, hash01, layoutPortals } from "../../src/engine/layout.ts";
 import { initialState, transition } from "../../src/engine/machine.ts";
-import { APPROACH, PORTAL_RADIUS, createJourney, diveTarget, poseAt, segmentAt, viewProgress } from "../../src/engine/path.ts";
+import { APPROACH, PORTAL_RADIUS, SECTIONS, TAIL, createJourney, diveTarget, poseAt, sectionAt, sectionProgress, segmentAt, turnAt, viewProgress } from "../../src/engine/path.ts";
 import { neighbours, sortProjects, validateProjects } from "../../src/projects/validate.ts";
 
 const fake = (n) => Array.from({ length: n }, (_, i) => ({ id: `p-${i}`, featured: i % 3 === 0 }));
@@ -81,6 +81,17 @@ test("the view and the dive point face the portal", () => {
   const d = diveTarget(p);
   assert.ok(d[2] > p.position[2] && d[2] - p.position[2] < 1);
   assert.ok(APPROACH > 0 && APPROACH < 1);
+});
+
+test("sections: each one is reached by its own progress, turning past the journey", () => {
+  const j = createJourney(layoutPortals(fake(6)));
+  for (const id of SECTIONS) assert.equal(sectionAt(j, sectionProgress(j, id)), id);
+  assert.equal(sectionProgress(j, "contato"), j.length + TAIL);
+  assert.deepEqual(turnAt(j, 3), { pitch: 0, yaw: 0, lift: 0, back: 0, side: 0 });
+  const about = turnAt(j, sectionProgress(j, "sobre"));
+  assert.ok(about.pitch > 1.2 && about.yaw < 0.01, "about looks up");
+  const contact = turnAt(j, sectionProgress(j, "contato"));
+  assert.ok(Math.abs(contact.yaw - Math.PI) < 1e-9 && contact.pitch < 1e-9, "contact looks back");
 });
 
 test("state machine follows space → entering → universe → exiting → space", () => {

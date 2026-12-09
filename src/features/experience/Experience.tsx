@@ -8,13 +8,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ProjectDefinition } from "@/core/types";
 import { layoutPortals } from "@/engine/layout";
-import { APPROACH, createJourney, segmentAt, viewProgress } from "@/engine/path";
+import { APPROACH, TAIL, createJourney, sectionAt, sectionProgress, segmentAt, viewProgress, type Section } from "@/engine/path";
 import { detectQuality, type Quality } from "@/engine/quality";
 import type { SpaceController } from "@/engine/space/scene";
 import { dispatch, frame, getState, useExperience } from "@/engine/store";
 import { gsap } from "@/lib/motion";
 import { preloadUniverse } from "@/projects/universes";
 import { Hud } from "./Hud";
+import { SpaceNav } from "./SpaceNav";
 import { UniverseLayer, type UniverseLayerHandle } from "./UniverseLayer";
 import "./experience.css";
 
@@ -33,16 +34,20 @@ export interface ExperienceProps {
   children?: React.ReactNode;
   /** Hero and closing content, server-rendered and placed by the engine. */
   hero: React.ReactNode;
+  about: React.ReactNode;
   outro: React.ReactNode;
 }
 
-export function Experience({ projects, initial, basePath, projectBase, children, hero, outro }: ExperienceProps) {
+export function Experience({ projects, initial, basePath, projectBase, children, hero, about, outro }: ExperienceProps) {
   const projectPath = useCallback((slug: string) => projectBase + slug, [projectBase]);
   const [quality, setQuality] = useState<Quality | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const labelRefs = useRef<(HTMLElement | null)[]>([]);
   const heroRef = useRef<HTMLDivElement>(null);
+  const aboutRef = useRef<HTMLDivElement>(null);
+  const contactRef = useRef<HTMLDivElement>(null);
+  const [section, setSection] = useState<Section>("inicio");
   const space = useRef<SpaceController | null>(null);
   const layer = useRef<UniverseLayerHandle>(null);
   const flight = useRef<gsap.core.Tween | null>(null);
@@ -129,11 +134,9 @@ export function Experience({ projects, initial, basePath, projectBase, children,
   );
 
   /** Fly to journey progress `to`, heading for portal i. The flight crosses other portals without opening them. */
-  const fly = useCallback(
-    (i: number, to: number, onDone?: () => void) => {
-      dispatch({ type: "FLY", id: projects[i].slug });
-      preloadUniverse(projects[i].universe?.component);
-      flight.current?.kill();
+  const travel = useCallback((id: string, to: number, onDone?: () => void) => {
+    dispatch({ type: "FLY", id });
+    flight.current?.kill();
       const from = window.scrollY / segPx();
       const proxy = { t: from };
       flight.current = gsap.to(proxy, {
@@ -146,8 +149,26 @@ export function Experience({ projects, initial, basePath, projectBase, children,
           onDone?.();
         },
       });
+  }, []);
+
+  const fly = useCallback(
+    (i: number, to: number, onDone?: () => void) => {
+      preloadUniverse(projects[i].universe?.component);
+      travel(projects[i].slug, to, onDone);
     },
-    [projects],
+    [projects, travel],
+  );
+
+  /** Travel to a section of the space; the camera turns on the way (see turnAt). */
+  const toSection = useCallback(
+    (id: Section) => {
+      const to = sectionProgress(journey, id);
+      const go2 = () => travel(`section:${id}`, to, () => dispatch({ type: "CANCEL" }));
+      const s = getState();
+      if (s.phase === "universe" || s.phase === "entering") return leave(false, go2);
+      if (s.phase === "space" || s.phase === "approaching") go2();
+    },
+    [journey, leave, travel],
   );
 
   /** Fly to the view in front of portal i, without entering. */
@@ -264,7 +285,22 @@ export function Experience({ projects, initial, basePath, projectBase, children,
         heroRef.current.style.transform = `translate3d(0, ${-k * 40}px, 0) scale(${1 + k * 0.04})`;
         heroRef.current.style.visibility = k >= 1 ? "hidden" : "visible";
       }
+      // About and contact appear as the camera turns past the last portal
+      const tail = t - journey.length;
+      const clamp = (x: number) => Math.min(1, Math.max(0, x));
+      reveal(aboutRef.current, Math.min(clamp((tail - 0.45) / 0.35), 1 - clamp((tail - 1.15) / 0.25)));
+      reveal(contactRef.current, clamp((tail - 1.55) / 0.35));
+      const sec = sectionAt(journey, t);
+      setSection((prev) => (prev === sec ? prev : sec));
     };
+    const reveal = (el: HTMLElement | null, k: number) => {
+      if (!el) return;
+      el.style.opacity = k.toFixed(3);
+      el.style.transform = `translate3d(0, ${((1 - k) * 28).toFixed(1)}px, 0)`;
+      el.style.visibility = k > 0.01 ? "visible" : "hidden";
+      el.toggleAttribute("data-on", k > 0.6);
+    };
+    onScroll();
     const onWheel = () => {
       // A hand on the wheel cancels a scripted flight
       if (getState().phase === "approaching" && flight.current) {
@@ -361,12 +397,20 @@ export function Experience({ projects, initial, basePath, projectBase, children,
           <div ref={heroRef} className="dim-hero">
             {hero}
           </div>
-          <div className="dim-track" style={{ height: `${(journey.length + 0.3) * SEGMENT_VH * 100}svh` }} aria-hidden />
-          <div className="dim-outro">{outro}</div>
+          <div ref={aboutRef} className="dim-section" style={{ visibility: "hidden", opacity: 0 }}>
+            {about}
+          </div>
+          <div ref={contactRef} className="dim-section" style={{ visibility: "hidden", opacity: 0 }}>
+            {outro}
+          </div>
+          {/* Scrolls exactly to the last section: the journey, then the turns (TAIL) */}
+          <div className="dim-track" style={{ height: `calc(${(journey.length + TAIL) * SEGMENT_VH * 100}svh + 100svh)` }} aria-hidden />
         </>
       )}
 
       <Hud fallback={fallback} projects={projects} activeIndex={index(state.active)} phase={state.phase} onGo={go} onBack={() => leave(false)} onNext={() => leave(true)} projectPath={projectPath} />
+
+      <SpaceNav current={state.phase === "universe" || state.phase === "entering" ? "projetos" : section} fallback={fallback} onGo={toSection} />
 
       {!fallback && <UniverseLayer ref={layer} project={active} onContinue={() => leave(true)} onRunway={onRunway} />}
 

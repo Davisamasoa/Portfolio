@@ -5,7 +5,7 @@
  */
 import * as THREE from "three";
 import type { PortalConfig, PortalPlacement } from "../../core/types";
-import { APPROACH, diveTarget, poseAt, segmentAt, type Journey } from "../path";
+import { APPROACH, diveTarget, poseAt, segmentAt, turnAt, type Journey } from "../path";
 import { createPortal, type PortalHandle } from "../portals/factory";
 import { starsFragment, starsVertex } from "../portals/shaders";
 import { QUALITY_PROFILE, type Quality } from "../quality";
@@ -119,6 +119,10 @@ export function createSpace(o: SpaceOptions): SpaceController {
   const goalPos = new THREE.Vector3();
   const goalTarget = new THREE.Vector3();
   const goalQuat = new THREE.Quaternion();
+  const turnQuat = new THREE.Quaternion();
+  const turnEuler = new THREE.Euler();
+  const fwd = new THREE.Vector3();
+  const rel = new THREE.Vector3();
   const right = new THREE.Vector3();
   const ptr = { x: 0, y: 0 };
   const ray = new THREE.Raycaster();
@@ -188,6 +192,14 @@ export function createSpace(o: SpaceOptions): SpaceController {
       goalPos.lerp(tmp.set(...diveTarget(p)), k);
       goalTarget.lerp(tmp.set(p.position[0], p.position[1], p.position[2] - 4), Math.min(1, frame.dive * 1.5));
     }
+    // Past the last portal the camera turns: up for the about section, around for contact
+    const turn = turnAt(o.journey, t);
+    goalPos.y += turn.lift;
+    goalTarget.y += turn.lift;
+    goalPos.z -= turn.back;
+    goalTarget.z -= turn.back;
+    goalPos.x += turn.side;
+    goalTarget.x += turn.side;
     // The pointer moves the camera sideways a little; less so in the dive
     const sway = (1 - near) * (o.reducedMotion ? 0 : 1);
     tmp.set(ptr.x * 0.55 * sway, ptr.y * 0.32 * sway, 0);
@@ -197,6 +209,7 @@ export function createSpace(o: SpaceOptions): SpaceController {
     camera.position.copy(pos);
     m.lookAt(pos, goalTarget, up);
     goalQuat.setFromRotationMatrix(m);
+    if (turn.pitch || turn.yaw) goalQuat.multiply(turnQuat.setFromEuler(turnEuler.set(turn.pitch, turn.yaw, 0, "YXZ")));
     quat.slerp(goalQuat, 1 - Math.exp(-dt * 5));
     camera.quaternion.copy(quat);
     const fov = baseFov() + near * near * 14;
@@ -211,17 +224,19 @@ export function createSpace(o: SpaceOptions): SpaceController {
     const lightCol = stars.mat.uniforms.uLightCol.value as THREE.Vector3[];
     let k = 0;
     const labels = o.labels();
+    fwd.set(0, 0, -1).applyQuaternion(camera.quaternion);
     for (let i = 0; i < portals.length; i++) {
       const p = portals[i];
       const d = p.group.position.distanceTo(pos);
-      const visible = d < 150 && p.group.position.z < pos.z + 3;
+      const ahead = rel.subVectors(p.group.position, pos).dot(fwd);
+      const visible = d < 150 && ahead > -3;
       p.group.visible = visible;
       if (d < 110 || i <= seg + 2) p.load(loader);
       const pn = i === di ? near : 0;
       const opacity = Math.min(1, Math.max(0, (130 - d) / 50));
       if (visible) p.update(camera, time, { near: pn, hover: frame.hover === i ? 1 : 0, opacity, live: d < 55 || i === seg, focus: Math.min(1, Math.max(0, (34 - d) / 26)) });
 
-      if (visible && k < 4 && p.group.position.z < pos.z - 1) {
+      if (visible && k < 4 && ahead > 1) {
         const s = project(i);
         tmp.copy(p.group.position).applyMatrix4(camera.matrixWorldInverse);
         if (s) {

@@ -114,6 +114,42 @@ export function viewProgress(i: number) {
   return i + APPROACH;
 }
 
+/**
+ * Past the last portal the journey turns in place instead of moving on: one segment
+ * looking up (about), one turned around (contact), with the portals passed behind it.
+ */
+export const TAIL = 2;
+
+export type Turn = { pitch: number; yaw: number; lift: number; back: number; side: number };
+
+/** Extra camera turn at progress t: pitch and yaw in radians; lift, back and side (world x, so the portals sit right of the text) in world units. */
+export function turnAt(j: Journey, t: number): Turn {
+  const s = t - j.length;
+  if (s <= 0) return { pitch: 0, yaw: 0, lift: 0, back: 0, side: 0 };
+  const up = smooth(clamp01(s / 0.75));
+  const round = smooth(clamp01((s - 1) / 0.75));
+  return { pitch: Math.PI * 0.46 * up * (1 - round), yaw: Math.PI * round, lift: 3 * up * (1 - round), back: 16 * round, side: 7 * round };
+}
+
+export type Section = "inicio" | "projetos" | "sobre" | "contato";
+export const SECTIONS: Section[] = ["inicio", "projetos", "sobre", "contato"];
+
+/** Section the camera is in at progress t. */
+export function sectionAt(j: Journey, t: number): Section {
+  if (t < 0.3) return "inicio";
+  if (t < j.length + 0.5) return "projetos";
+  if (t < j.length + 1.5) return "sobre";
+  return "contato";
+}
+
+/** Progress at which a section is in full view. */
+export function sectionProgress(j: Journey, id: Section): number {
+  if (id === "inicio") return 0;
+  if (id === "projetos") return j.length ? viewProgress(0) : 0;
+  if (id === "sobre") return j.length + 0.9;
+  return j.length + TAIL;
+}
+
 /** Index of the portal whose segment contains t. */
 export function segmentAt(j: Journey, t: number) {
   return Math.min(Math.max(Math.floor(t), 0), Math.max(j.length - 1, 0));
