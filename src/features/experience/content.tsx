@@ -50,6 +50,7 @@ export function About({ id = "sobre" }: { id?: string }) {
         <div className="about-bio">
           <p className="outro-text">{m.bio}</p>
           <p className="outro-text">{m.bio2}</p>
+          <p className="outro-text">{m.bio3}</p>
         </div>
         <dl className="about-rows">
           <div>

@@ -87,8 +87,9 @@ const pt = {
     ],
     caption: "Os caracteres acima são o shader que desenha o topo desta página.",
     photoAlt: "Retrato de Davi Machado",
-    bio: "Sempre fui curioso com tecnologia, mas programar parecia coisa de outro mundo. Até que, de tanto assistir programador no YouTube, resolvi tentar. Isso foi em 2021, e não parei mais.",
-    bio2: "Sou meio oito ou oitenta: tem dia que não paro quieto, tem dia que quase não falo. No meio disso tem uma guitarra, muito Pink Floyd e o Galo. E uma sobrancelha arrepiada de nascença que nunca obedeceu ninguém.",
+    bio: "Oi, eu sou o Davi. Faço sites e apps, e estudo Ciência da Computação na UFOP.",
+    bio2: "Comecei em 2021 meio por acaso: de tanto assistir programador no YouTube, um dia resolvi abrir o editor também. Não fechei mais.",
+    bio3: "Quando não estou programando, estou com a guitarra na mão, quase sempre tentando tirar algum som do Pink Floyd.",
     person: {
       now: { title: "Agora", text: "Aprendendo Java, de olho em cibersegurança e criptografia" },
     },
@@ -314,8 +315,9 @@ const en: Dictionary = {
     ],
     caption: "The characters above are the shader that draws the top of this page.",
     photoAlt: "Portrait of Davi Machado",
-    bio: "I was always curious about technology, but programming felt like something from another world. Then, after watching enough programmers on YouTube, I decided to try. That was 2021, and I haven't stopped since.",
-    bio2: "I'm a bit all or nothing: some days I can't sit still, some days I barely speak. Somewhere in between there's a guitar, a lot of Pink Floyd and Atlético Mineiro. And an eyebrow that has stuck up since birth and never listened to anyone.",
+    bio: "Hi, I'm Davi. I make websites and apps, and I study Computer Science at UFOP.",
+    bio2: "I started in 2021 almost by accident: after watching enough programmers on YouTube, one day I opened the editor too. I never closed it.",
+    bio3: "When I'm not coding, I've got a guitar in my hands, usually trying to get some Pink Floyd out of it.",
     person: {
       now: { title: "Now", text: "Learning Java, with an eye on cybersecurity and cryptography" },
     },
