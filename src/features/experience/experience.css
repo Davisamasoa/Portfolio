@@ -297,8 +297,8 @@ html:has(.dim) { background: #03040a; }
 /* About: the same voice as the closing section, seen from above the portals */
 .about-who { display: flex; align-items: center; gap: 14px; font-size: 14px; color: var(--ink-2); }
 .about-photo { width: 48px; height: 60px; object-fit: cover; border-radius: 3px; filter: grayscale(0.25); }
-.about.outro { max-width: 900px; gap: clamp(14px, 2.4vh, 24px); padding-top: clamp(70px, 9vh, 96px); padding-bottom: clamp(76px, 9vh, 88px); }
-.about-title { font-size: clamp(2.4rem, min(6vw, 8.4vh), 6rem); }
+.about.outro { max-width: 900px; gap: clamp(12px, 2vh, 20px); padding-top: clamp(84px, 14vh, 140px); padding-bottom: clamp(76px, 9vh, 88px); }
+.about-title { font-size: clamp(2.4rem, min(5.6vw, 7.2vh), 5.6rem); }
 .about-col { display: grid; gap: clamp(12px, 2vh, 20px); width: min(100%, 780px); }
 .about .outro-text { font-size: 16px; max-width: none; }
 .about-bio { display: grid; gap: 10px; }
