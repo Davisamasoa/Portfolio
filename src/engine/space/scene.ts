@@ -202,16 +202,31 @@ export function createSpace(o: SpaceOptions): SpaceController {
   const constellation = o.constellation?.length ? makeConstellation(o.constellation, portals.map((p) => p.group.position), dpr) : null;
   if (constellation) scene.add(constellation.group);
   const aboutT = sectionProgress(o.journey, "sobre");
-  // The sun hangs high to the right of the about view, behind the constellation
+  // The sun is in every place but inside a portal. It hangs high to the right of each
+  // station's view and drifts across the sky between them, so it reads as one sun
   const sun = makeSun();
   bgScene.add(sun.mesh);
-  const sunDir = (() => {
-    const a = stations(o.journey).about;
-    const f = new THREE.Vector3(...a.target).sub(new THREE.Vector3(...a.position)).normalize();
+  const sunFrom = (pose: CameraPose, side: number, lift: number) => {
+    const f = new THREE.Vector3(...pose.target).sub(new THREE.Vector3(...pose.position)).normalize();
     const rt = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize();
     const up = new THREE.Vector3().crossVectors(rt, f);
-    return f.addScaledVector(rt, 0.56).addScaledVector(up, 0.24).normalize();
-  })();
+    return f.addScaledVector(rt, side).addScaledVector(up, lift).normalize();
+  };
+  const st = stations(o.journey);
+  const sunStops = [
+    { t: 0, dir: sunFrom(viewAt(o.journey, 0), 0.5, 0.3) },
+    { t: o.journey.length, dir: sunFrom(viewAt(o.journey, 0), 0.5, 0.3) },
+    { t: aboutT, dir: sunFrom(st.about, 0.56, 0.24) },
+    { t: sectionProgress(o.journey, "contato"), dir: sunFrom(st.contact, 0.5, 0.3) },
+  ];
+  const sunDir = new THREE.Vector3();
+  const sunAt = (t: number) => {
+    let i = 0;
+    while (i < sunStops.length - 2 && t > sunStops[i + 1].t) i++;
+    const a = sunStops[i], b = sunStops[i + 1];
+    const k = smoothK(Math.min(1, Math.max(0, (t - a.t) / Math.max(0.001, b.t - a.t))));
+    return sunDir.copy(a.dir).lerp(b.dir, k).normalize();
+  };
   const colors = o.portals.map(({ config }) => new THREE.Color(config.color).multiplyScalar((config.intensity ?? 0.7) * 0.11));
   const loader = new THREE.TextureLoader();
 
@@ -355,7 +370,7 @@ export function createSpace(o: SpaceOptions): SpaceController {
     // The constellation shows only around the about station, and not on tall (phone) screens
     const aboutK = Math.max(0, 1 - Math.abs(frame.t - aboutT) / 0.6) ** 2;
     constellation?.update(time, dt, frame.litTech, camera.aspect < 0.8 ? 0 : aboutK);
-    sun.update(camera, sunDir, time, aboutK);
+    sun.update(camera, sunAt(frame.t), time, 1 - near);
     // Past the last portal (about, contact) the whole line of them stays in sight
     const far = Math.min(1, Math.max(0, frame.t - portals.length + 0.5)) * 110;
     for (let i = 0; i < portals.length; i++) {
@@ -427,10 +442,11 @@ export function createSpace(o: SpaceOptions): SpaceController {
       o.stage.style.setProperty("--tint", `${Math.round(c.r * 900)}, ${Math.round(c.g * 900)}, ${Math.round(c.b * 900)}`);
       o.stage.style.setProperty("--tint-a", a.toFixed(3));
     }
-    // Near the about station the space warms with the sun's light
-    if (aboutK > 0.01) {
+    // Outside the portals the space is warmed by the sun's light; a portal close by wins
+    const sunA = (0.45 + aboutK * 0.45) * (1 - near);
+    if (!c || sunA > Math.min(1, near * 1.2 + Math.max(0, 1 - Math.abs(u - APPROACH) * 3) * 0.35)) {
       o.stage.style.setProperty("--tint", "255, 170, 90");
-      o.stage.style.setProperty("--tint-a", (aboutK * 0.9).toFixed(3));
+      o.stage.style.setProperty("--tint-a", sunA.toFixed(3));
     }
 
     renderer.setRenderTarget(bgRT);
