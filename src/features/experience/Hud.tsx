@@ -62,20 +62,22 @@ export function Hud({ fallback, projects, activeIndex, phase, onGo, onBack, proj
     <>
       <header className="dim-hud" data-inside={inside || undefined}>
         {inside ? (
-          <button type="button" className="dim-hud-btn" onClick={onBack}>
-            <span aria-hidden>←</span> Espaço
-          </button>
+          <div className="dim-hud-group">
+            <button type="button" className="dim-hud-btn" onClick={onBack}>
+              <span aria-hidden>←</span> Espaço
+            </button>
+            {active && (
+              <p className="dim-hud-where" aria-live="polite">
+                <span>{pad(activeIndex + 1)}</span> {active.name}
+              </p>
+            )}
+          </div>
         ) : (
           <a className="dim-hud-brand" href="#topo" onClick={(e) => (e.preventDefault(), window.scrollTo({ top: 0, behavior: "smooth" }))}>
             Davi Machado
           </a>
         )}
-        {active && (
-          <p className="dim-hud-where" aria-live="polite">
-            <span>{pad(activeIndex + 1)}</span> {active.name}
-          </p>
-        )}
-        <nav className="dim-hud-nav" aria-label="Projetos">
+        <nav className={inside ? "dim-hud-nav dim-hud-group" : "dim-hud-nav"} aria-label="Projetos">
           {inside && activeIndex > 0 && (
             <button type="button" className="dim-hud-btn dim-hud-step" onClick={() => onGo(activeIndex - 1)} aria-label={`Anterior: ${projects[activeIndex - 1].name}`}>
               Anterior

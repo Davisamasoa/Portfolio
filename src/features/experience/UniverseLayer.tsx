@@ -45,29 +45,23 @@ export const UniverseLayer = forwardRef<UniverseLayerHandle, Props>(function Uni
     tween.current?.kill();
     el.style.opacity = "1";
     scroller.current?.scrollTo(0, 0);
-    const cx = window.innerWidth / 2;
-    const cy = window.innerHeight / 2;
-    const from = req.from ?? { x: cx, y: cy, r: 0 };
+    const from = req.from;
     if (req.instant || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       el.style.clipPath = "none";
       req.done();
       return;
     }
-    const c = { ...from, r: Math.min(from.r, full()) };
-    el.style.clipPath = clip(c);
-    tween.current = gsap.to(c, {
-      r: full(),
-      x: cx,
-      y: cy,
-      duration: 0.85,
-      ease: "power2.inOut",
-      onUpdate: () => {
-        el.style.clipPath = clip(c);
-      },
-      onComplete: () => {
-        el.style.clipPath = "none";
-        req.done();
-      },
+    // By now the dive has the portal's face filling the screen, so the universe dissolves in
+    // over it. A mask growing from the portal's outline started smaller than that face and
+    // showed the space around it, which read as a glitch.
+    void from;
+    el.style.clipPath = "none";
+    el.style.opacity = "0";
+    tween.current = gsap.to(el, {
+      opacity: 1,
+      duration: 0.5,
+      ease: "power1.out",
+      onComplete: () => req.done(),
     });
   }, []);
 

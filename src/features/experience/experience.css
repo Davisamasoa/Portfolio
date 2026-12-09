@@ -176,6 +176,29 @@ html:has(.dim) { background: #03040a; }
 .dim-hud-btn:hover { background: rgba(255, 255, 255, 0.12); border-color: #fff; }
 .dim-hud-btn:focus-visible, .dim-hud-brand:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 @media (max-width: 640px) { .dim-hud-where, .dim-hud-step { display: none; } }
+/* Inside a project the bar wears the section navigation's look on every theme: dark capsules,
+   quiet labels, and the real site as the lit segment */
+.dim-hud[data-inside] { mix-blend-mode: normal; }
+.dim-hud-group {
+  display: flex; align-items: center; gap: 0; padding: 4px; border-radius: 999px;
+  background: rgba(10, 11, 15, 0.9); border: 1px solid rgba(236, 234, 228, 0.1);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); font-family: var(--font-geist), system-ui, sans-serif;
+}
+.dim-hud-group .dim-hud-btn {
+  height: auto; gap: 6px; padding: 8px 14px; border: 0; color: rgba(236, 234, 228, 0.6);
+  font-size: 13px; line-height: 16px; letter-spacing: -0.005em; white-space: nowrap; transition: color 0.3s;
+}
+.dim-hud-group .dim-hud-btn:hover { background: transparent; color: #eceae4; }
+.dim-hud-group .dim-hud-btn:focus-visible { outline: 1.5px solid #eceae4; outline-offset: 2px; }
+.dim-hud-group .dim-hud-where { padding: 8px 14px 8px 4px; color: #eceae4; font-size: 13px; line-height: 16px; white-space: nowrap; }
+.dim-hud-group .dim-hud-where span { margin-right: 4px; }
+.dim-hud-group .dim-hud-count { margin-left: 2px; }
+.dim-hud-group .dim-hud-live {
+  height: auto; padding: 8px 14px 8px 12px; gap: 8px; font-size: 13px; line-height: 16px;
+  background: #eceae4; color: #0b0c10; box-shadow: none; margin: 0 2px;
+}
+.dim-hud-group .dim-hud-live:hover { transform: none; background: #fff; box-shadow: none; }
+@media (max-width: 640px) { .dim-hud-group .dim-hud-where { display: none; } .dim-hud-group .dim-hud-btn, .dim-hud-group .dim-hud-live { padding-inline: 11px; } }
 /* The real site, always one tap away inside a project: a light pill with a live dot in the portal's colour */
 .dim-hud-live {
   display: inline-flex; align-items: center; gap: 9px; height: 34px; padding: 0 15px 0 13px;
