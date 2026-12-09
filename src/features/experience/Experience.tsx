@@ -48,6 +48,9 @@ export function Experience({ projects, initial, basePath, projectBase, children,
   const aboutRef = useRef<HTMLDivElement>(null);
   const contactRef = useRef<HTMLDivElement>(null);
   const [section, setSection] = useState<Section>("inicio");
+  const rootRef = useRef<HTMLDivElement>(null);
+  const jumping = useRef(false);
+  const syncRef = useRef<() => void>(() => {});
   const space = useRef<SpaceController | null>(null);
   const layer = useRef<UniverseLayerHandle>(null);
   const flight = useRef<gsap.core.Tween | null>(null);
@@ -159,11 +162,35 @@ export function Experience({ projects, initial, basePath, projectBase, children,
     [projects, travel],
   );
 
-  /** Travel to a section of the space; the camera turns on the way (see turnAt). */
+  /**
+   * Travel to a section of the space. Along the journey the flight is the scroll itself;
+   * the about and contact stations lie off it, so the camera flies straight there on an
+   * arc and their panels only show on arrival.
+   */
   const toSection = useCallback(
     (id: Section) => {
       const to = sectionProgress(journey, id);
-      const go2 = () => travel(`section:${id}`, to, () => dispatch({ type: "CANCEL" }));
+      const go2 = () => {
+        const from = window.scrollY / segPx();
+        const off = journey.length + 0.3;
+        if (from < off && to < off) return travel(`section:${id}`, to, () => dispatch({ type: "CANCEL" }));
+        if (!space.current) return;
+        flight.current?.kill();
+        dispatch({ type: "FLY", id: `section:${id}` });
+        jumping.current = true;
+        setSection(id);
+        // What is on screen fades as the camera leaves
+        gsap.to([heroRef.current, aboutRef.current, contactRef.current].filter(Boolean), { opacity: 0, duration: 0.35, ease: "power1.out" });
+        scrollToT(to);
+        space.current.travelTo(to, Math.min(2.2 + Math.abs(to - from) * 0.12, 3.4), () => {
+          jumping.current = false;
+          dispatch({ type: "CANCEL" });
+          const root = rootRef.current;
+          root?.setAttribute("data-arriving", "");
+          syncRef.current();
+          window.setTimeout(() => root?.removeAttribute("data-arriving"), 800);
+        });
+      };
       const s = getState();
       if (s.phase === "universe" || s.phase === "entering") return leave(false, go2);
       if (s.phase === "space" || s.phase === "approaching") go2();
@@ -274,7 +301,7 @@ export function Experience({ projects, initial, basePath, projectBase, children,
     if (!quality || quality === "fallback") return;
     const onScroll = () => {
       const s = getState();
-      if (s.phase === "universe" || s.phase === "entering" || s.phase === "exiting") return;
+      if (s.phase === "universe" || s.phase === "entering" || s.phase === "exiting" || jumping.current) return;
       const t = window.scrollY / segPx();
       frame.goal = t;
       const seg = segmentAt(journey, t);
@@ -301,6 +328,7 @@ export function Experience({ projects, initial, basePath, projectBase, children,
       el.toggleAttribute("data-on", k > 0.6);
     };
     onScroll();
+    syncRef.current = onScroll;
     const onWheel = () => {
       // A hand on the wheel cancels a scripted flight
       if (getState().phase === "approaching" && flight.current) {
@@ -365,7 +393,7 @@ export function Experience({ projects, initial, basePath, projectBase, children,
   const active = state.active ? projects[index(state.active)] : null;
 
   return (
-    <div className="dim" data-phase={state.phase} data-quality={quality ?? "pending"}>
+    <div ref={rootRef} className="dim" data-phase={state.phase} data-quality={quality ?? "pending"}>
       {!fallback && (
         <>
           <div ref={stageRef} className="dim-stage" onPointerMove={onStageMove} onClick={onStageClick} aria-hidden>

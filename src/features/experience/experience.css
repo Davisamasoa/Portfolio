@@ -265,6 +265,8 @@ html:has(.dim) { background: #03040a; }
   will-change: opacity, transform;
 }
 .dim-section[data-on] { pointer-events: auto; }
+/* Arriving at a station after a flight: the panels settle in instead of popping */
+.dim[data-arriving] .dim-section, .dim[data-arriving] .dim-hero { transition: opacity 0.7s ease-out, transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
 
 /* Floating section navigation */
 .dim-nav {
@@ -312,23 +314,23 @@ html:has(.dim) { background: #03040a; }
 .about {
   min-height: 100svh;
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: clamp(28px, 5vw, 80px);
-  align-items: center;
-  max-width: 1180px;
-  margin: 0 auto;
+  align-content: center;
+  gap: 28px;
+  max-width: 640px;
   padding: clamp(90px, 12vh, 140px) clamp(20px, 5vw, 64px) 120px;
   color: var(--ink);
 }
-.about-photo { width: 100%; max-width: 380px; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 4px; justify-self: end; filter: grayscale(0.2); }
-.about-kicker { margin: 0 0 18px; font-size: 14px; font-weight: 400; color: var(--ink-2); }
-.about-bio { margin: 0 0 40px; font-size: clamp(22px, 2.4vw, 34px); line-height: 1.25; letter-spacing: -0.015em; text-wrap: pretty; }
+/* The landmark floats on the right: the text keeps the left, over a soft shade */
+.dim-section:has(.about) { background: linear-gradient(90deg, rgba(5, 6, 10, 0.82), rgba(5, 6, 10, 0.4) 55%, transparent 80%); }
+.about-photo { width: 140px; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 4px; filter: grayscale(0.2); }
+.about-kicker { margin: 0 0 14px; font-size: 14px; font-weight: 400; color: var(--ink-2); }
+.about-bio { margin: 0 0 36px; font-size: clamp(21px, 2.1vw, 30px); line-height: 1.28; letter-spacing: -0.015em; text-wrap: pretty; }
 .about-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
 .about-cols h3 { margin: 0 0 10px; font-size: 13px; font-weight: 400; color: var(--ink-3); }
-.about-cols ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14.5px; color: var(--ink-2); }
+.about-cols ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; color: var(--ink-2); }
 @media (max-width: 760px) {
-  .about { grid-template-columns: 1fr; align-items: start; }
-  .about-photo { justify-self: start; max-width: 200px; }
+  .dim-section:has(.about) { background: rgba(5, 6, 10, 0.6); }
+  .about-photo { width: 110px; }
   .about-cols { grid-template-columns: 1fr 1fr; }
 }
 

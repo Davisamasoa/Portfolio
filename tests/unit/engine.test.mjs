@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { defaultLayout, hash01, layoutPortals } from "../../src/engine/layout.ts";
 import { initialState, transition } from "../../src/engine/machine.ts";
-import { APPROACH, PORTAL_RADIUS, SECTIONS, TAIL, createJourney, diveTarget, poseAt, sectionAt, sectionProgress, segmentAt, turnAt, viewProgress } from "../../src/engine/path.ts";
+import { APPROACH, PORTAL_RADIUS, SECTIONS, TAIL, createJourney, diveTarget, poseAt, sectionAt, sectionProgress, segmentAt, stations, viewAt, viewProgress } from "../../src/engine/path.ts";
 import { neighbours, sortProjects, validateProjects } from "../../src/projects/validate.ts";
 
 const fake = (n) => Array.from({ length: n }, (_, i) => ({ id: `p-${i}`, featured: i % 3 === 0 }));
@@ -87,11 +87,17 @@ test("sections: each one is reached by its own progress, turning past the journe
   const j = createJourney(layoutPortals(fake(6)));
   for (const id of SECTIONS) assert.equal(sectionAt(j, sectionProgress(j, id)), id);
   assert.equal(sectionProgress(j, "contato"), j.length + TAIL);
-  assert.deepEqual(turnAt(j, 3), { pitch: 0, yaw: 0, lift: 0, back: 0, side: 0 });
-  const about = turnAt(j, sectionProgress(j, "sobre"));
-  assert.ok(about.pitch > 1.2 && about.yaw < 0.01, "about looks up");
-  const contact = turnAt(j, sectionProgress(j, "contato"));
-  assert.ok(Math.abs(contact.yaw - Math.PI) < 1e-9 && contact.pitch < 1e-9, "contact looks back");
+  // The journey hands over to the stations without a jump
+  const end = poseAt(j, j.length).position;
+  const after = viewAt(j, j.length + 1e-4).position;
+  assert.ok(Math.hypot(end[0] - after[0], end[1] - after[1], end[2] - after[2]) < 0.01);
+  // The stations are places off the line of portals, reached exactly
+  const st = stations(j);
+  assert.deepEqual(viewAt(j, sectionProgress(j, "contato")).position, st.contact.position);
+  assert.ok(st.about.position[1] > 25, "about is high above");
+  assert.ok(st.contact.position[1] < -15, "contact is far below");
+  const c = st.contact;
+  assert.ok(c.target[2] > c.position[2], "contact looks back at the portals");
 });
 
 test("state machine follows space → entering → universe → exiting → space", () => {

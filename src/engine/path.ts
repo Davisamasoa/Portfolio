@@ -115,20 +115,69 @@ export function viewProgress(i: number) {
 }
 
 /**
- * Past the last portal the journey turns in place instead of moving on: one segment
- * looking up (about), one turned around (contact), with the portals passed behind it.
+ * Past the last portal the journey leaves the line of portals for two places of its own:
+ * high above it (about), then far below and beyond it, looking back at every portal
+ * (contact). One segment each.
  */
 export const TAIL = 2;
 
-export type Turn = { pitch: number; yaw: number; lift: number; back: number; side: number };
+/** Where the about station's landmark floats. */
+export function aboutLandmark(j: Journey): Vec3 {
+  const { mid } = extent(j);
+  return [11, 46, mid - 12];
+}
 
-/** Extra camera turn at progress t: pitch and yaw in radians; lift, back and side (world x, so the portals sit right of the text) in world units. */
-export function turnAt(j: Journey, t: number): Turn {
-  const s = t - j.length;
-  if (s <= 0) return { pitch: 0, yaw: 0, lift: 0, back: 0, side: 0 };
-  const up = smooth(clamp01(s / 0.75));
-  const round = smooth(clamp01((s - 1) / 0.75));
-  return { pitch: Math.PI * 0.46 * up * (1 - round), yaw: Math.PI * round, lift: 3 * up * (1 - round), back: 16 * round, side: 7 * round };
+function extent(j: Journey) {
+  const zs = j.portals.map((p) => p.position[2]);
+  const first = zs.length ? Math.max(...zs) : 0;
+  const last = zs.length ? Math.min(...zs) : -10;
+  return { first, last, mid: (first + last) / 2 };
+}
+
+/** The about and contact stations: where the camera stands and what it looks at. */
+export function stations(j: Journey): { about: CameraPose; contact: CameraPose } {
+  const { last, mid } = extent(j);
+  const l = aboutLandmark(j);
+  return {
+    // The landmark sits right of centre, beside the text
+    about: { position: [0, 40, mid + 12], target: [l[0] - 9, l[1] - 1, l[2]] },
+    // Turned around below the far end: the portals sit right of the text, receding
+    contact: { position: [-6, -24, last - 34], target: [9, -3, mid] },
+  };
+}
+
+/**
+ * A flight from pose a to pose b along an arc (bulging by `lift`), facing the way it
+ * goes in the middle and turning to b's view on arrival. k in 0..1, already eased.
+ */
+export function arcPose(a: CameraPose, b: CameraPose, k: number, lift: Vec3): CameraPose {
+  const mid: Vec3 = [(a.position[0] + b.position[0]) / 2 + lift[0], (a.position[1] + b.position[1]) / 2 + lift[1], (a.position[2] + b.position[2]) / 2 + lift[2]];
+  const u = 1 - k;
+  const position = [0, 1, 2].map((i) => u * u * a.position[i] + 2 * u * k * mid[i] + k * k * b.position[i]) as Vec3;
+  const tangent = [0, 1, 2].map((i) => 2 * u * (mid[i] - a.position[i]) + 2 * k * (b.position[i] - mid[i])) as Vec3;
+  const len = Math.hypot(...tangent) || 1;
+  const ahead: Vec3 = [position[0] + (tangent[0] / len) * 20, position[1] + (tangent[1] / len) * 20, position[2] + (tangent[2] / len) * 20];
+  const settled = lerp3(a.target, b.target, smooth(k));
+  const w = Math.sin(Math.PI * k);
+  return { position, target: lerp3(settled, ahead, w * 0.85) };
+}
+
+/** Bulge of the arc between two places: sideways and away, so the flight reads as travel. */
+export function arcLift(a: Vec3, b: Vec3): Vec3 {
+  const d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  return [d * 0.18, d * 0.08, 0];
+}
+
+/** Camera pose anywhere: the journey, then the flights to the two stations. */
+export function viewAt(j: Journey, t: number): CameraPose {
+  if (t <= j.length) return poseAt(j, t);
+  const st = stations(j);
+  const s = Math.min(t - j.length, TAIL);
+  if (s <= 1) {
+    const end = poseAt(j, j.length);
+    return arcPose(end, st.about, smooth(s), arcLift(end.position, st.about.position));
+  }
+  return arcPose(st.about, st.contact, smooth(s - 1), arcLift(st.about.position, st.contact.position));
 }
 
 export type Section = "inicio" | "projetos" | "sobre" | "contato";
