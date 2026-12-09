@@ -5,9 +5,10 @@
  */
 import * as THREE from "three";
 import type { PortalConfig, PortalPlacement } from "../../core/types";
-import { APPROACH, arcLift, arcPose, diveTarget, sectionProgress, segmentAt, viewAt, type CameraPose, type Journey, type Vec3 } from "../path";
+import { APPROACH, arcLift, arcPose, diveTarget, sectionProgress, segmentAt, stations, viewAt, type CameraPose, type Journey, type Vec3 } from "../path";
 import { createPortal, type PortalHandle } from "../portals/factory";
 import { makeConstellation, type ConstellationItem } from "./constellation";
+import { makeSun } from "./sun";
 import { compositeFragment, compositeVertex, dustFragment, dustVertex, skyFragment, skyVertex, starsFragment, starsVertex } from "./shaders";
 import { QUALITY_PROFILE, type Quality } from "../quality";
 import { frame } from "../store";
@@ -201,6 +202,16 @@ export function createSpace(o: SpaceOptions): SpaceController {
   const constellation = o.constellation?.length ? makeConstellation(o.constellation, portals.map((p) => p.group.position), dpr) : null;
   if (constellation) scene.add(constellation.group);
   const aboutT = sectionProgress(o.journey, "sobre");
+  // The sun hangs high to the right of the about view, behind the constellation
+  const sun = makeSun();
+  bgScene.add(sun.mesh);
+  const sunDir = (() => {
+    const a = stations(o.journey).about;
+    const f = new THREE.Vector3(...a.target).sub(new THREE.Vector3(...a.position)).normalize();
+    const rt = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize();
+    const up = new THREE.Vector3().crossVectors(rt, f);
+    return f.addScaledVector(rt, 0.56).addScaledVector(up, 0.24).normalize();
+  })();
   const colors = o.portals.map(({ config }) => new THREE.Color(config.color).multiplyScalar((config.intensity ?? 0.7) * 0.11));
   const loader = new THREE.TextureLoader();
 
@@ -342,7 +353,9 @@ export function createSpace(o: SpaceOptions): SpaceController {
     const labels = o.labels();
     fwd.set(0, 0, -1).applyQuaternion(camera.quaternion);
     // The constellation shows only around the about station, and not on tall (phone) screens
-    constellation?.update(time, dt, frame.litTech, camera.aspect < 0.8 ? 0 : Math.max(0, 1 - Math.abs(frame.t - aboutT) / 0.6) ** 2);
+    const aboutK = Math.max(0, 1 - Math.abs(frame.t - aboutT) / 0.6) ** 2;
+    constellation?.update(time, dt, frame.litTech, camera.aspect < 0.8 ? 0 : aboutK);
+    sun.update(camera, sunDir, time, aboutK);
     // Past the last portal (about, contact) the whole line of them stays in sight
     const far = Math.min(1, Math.max(0, frame.t - portals.length + 0.5)) * 110;
     for (let i = 0; i < portals.length; i++) {
@@ -413,6 +426,11 @@ export function createSpace(o: SpaceOptions): SpaceController {
       const a = Math.min(1, near * 1.2 + Math.max(0, 1 - Math.abs(u - APPROACH) * 3) * 0.35);
       o.stage.style.setProperty("--tint", `${Math.round(c.r * 900)}, ${Math.round(c.g * 900)}, ${Math.round(c.b * 900)}`);
       o.stage.style.setProperty("--tint-a", a.toFixed(3));
+    }
+    // Near the about station the space warms with the sun's light
+    if (aboutK > 0.01) {
+      o.stage.style.setProperty("--tint", "255, 170, 90");
+      o.stage.style.setProperty("--tint-a", (aboutK * 0.9).toFixed(3));
     }
 
     renderer.setRenderTarget(bgRT);
@@ -496,6 +514,7 @@ export function createSpace(o: SpaceOptions): SpaceController {
       stars.mat.dispose();
       dust.dispose();
       constellation?.dispose();
+      sun.dispose();
       sky.dispose();
       bgRT.dispose();
       composite.dispose();
