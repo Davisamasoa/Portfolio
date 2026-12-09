@@ -11,18 +11,33 @@ import { SystemWindow } from "./niv/SystemWindow";
 import { StatusScreen } from "./niv/StatusScreen";
 import { GateScreen } from "./niv/GateScreen";
 import "./niv/niveling.css";
+import Home, { CodeLine, projects, type Face } from "./Home";
 
 /* ------------------------------------------------------------------ data */
 
-type Face = "sabbatai" | "folia" | "niveling";
 type U = "home" | Face | "fim";
-
-const projects: { face: Face; n: string; name: string; cat: string; href: string; site: string }[] = [
-  { face: "sabbatai", n: "01", name: "Sabbatai", cat: "Site institucional em WebGL", href: "https://sabbatai.in", site: "sabbatai.in" },
-  { face: "folia", n: "02", name: "Federal Folia", cat: "Landing page de evento", href: "https://www.federalfolia.com", site: "federalfolia.com" },
-  { face: "niveling", n: "03", name: "Niveling", cat: "App Android, RPG de treino", href: "https://niveling.vercel.app", site: "niveling.vercel.app" },
-];
 const byFace = Object.fromEntries(projects.map((p) => [p.face, p])) as Record<Face, (typeof projects)[number]>;
+
+/* The Sabbatai specimen gathers from dust as its code line compiles: only this wrapper re-renders on scroll. */
+function GatheringSpecimen() {
+  const [g, setG] = useState(0);
+  useEffect(() => {
+    const zone = document.querySelector<HTMLElement>("[data-t1]")!;
+    const on = () => {
+      const p = (scrollY - zone.offsetTop) / (zone.offsetHeight - innerHeight);
+      const next = Math.round(Math.max(0, Math.min(1, (p - 0.4) / 0.55)) * 200) / 200;
+      setG((v) => (v === next ? v : next));
+    };
+    on();
+    addEventListener("scroll", on, { passive: true });
+    return () => removeEventListener("scroll", on);
+  }, []);
+  return (
+    <div data-spec className="opacity-0">
+      <Specimen gather={g} />
+    </div>
+  );
+}
 
 export default function Universos({ fonts }: { fonts: string }) {
   const root = useRef<HTMLDivElement>(null);
@@ -30,6 +45,7 @@ export default function Universos({ fonts }: { fonts: string }) {
   const [u, setU] = useState<U>("home");
   const [sabPlay, setSabPlay] = useState(false);
   const [refused, setRefused] = useState(0);
+  const [run, setRun] = useState(0);
 
   useEffect(() => {
     const el = root.current!;
@@ -51,14 +67,14 @@ export default function Universos({ fonts }: { fonts: string }) {
     }
 
     /* Which universe the page is in: nav, chapter and cursor follow. */
-    const sab = el.querySelector<HTMLElement>("#sabbatai")!;
+    const t1 = el.querySelector<HTMLElement>("[data-t1]")!;
     const tf = el.querySelector<HTMLElement>("[data-tf]")!;
     const fim = el.querySelector<HTMLElement>("#fim")!;
     const top = (e: HTMLElement) => e.getBoundingClientRect().top;
     const past = (z: HTMLElement, f: number) => scrollY >= z.offsetTop + f * (z.offsetHeight - innerHeight);
     const decide = () => {
       const next: U =
-        top(fim) < innerHeight * 0.5 ? "fim" : past(tf, 0.66) ? "niveling" : past(tf, 0.2) ? "folia" : top(sab) < innerHeight * 0.5 ? "sabbatai" : "home";
+        top(fim) < innerHeight * 0.5 ? "fim" : past(tf, 0.7) ? "niveling" : past(tf, 0.18) ? "folia" : past(t1, 0.45) ? "sabbatai" : "home";
       if (html.dataset.u !== next) {
         html.dataset.u = next;
         setU(next);
@@ -70,12 +86,24 @@ export default function Universos({ fonts }: { fonts: string }) {
     off.push(() => removeEventListener("scroll", decide));
 
     const ctx = gsap.context(() => {
-      const intro = gsap.timeline({ defaults: { ease: "expo.out" } });
-      intro.from("[data-home-in]", { y: 24, opacity: 0, duration: 1.2, stagger: 0.08 }, 1.6);
-      if (reduce) intro.progress(1);
+      const typeLine = (n: number) => {
+        const t = el.querySelector<HTMLElement>(`[data-cl="${n}"] [data-cl-typed]`)!;
+        const len = t.textContent!.length;
+        return [t, { width: () => t.scrollWidth, ease: `steps(${len})` }] as const;
+      };
 
-      /* Home -> Sabbatai happens in the particles themselves; the home UI just steps aside. */
-      gsap.to("[data-home-ui]", { opacity: 0, y: -30, ease: "none", scrollTrigger: { trigger: "#topo", start: "top top", end: "45% top", scrub: true } });
+      /* 1. Home -> Sabbatai: the page steps aside, the next component is typed, and it compiles into ore. */
+      const [cl1, cl1To] = typeLine(1);
+      gsap
+        .timeline({ scrollTrigger: { trigger: t1, start: "top top", end: "bottom bottom", scrub: 0.6, invalidateOnRefresh: true } })
+        .to("[data-home-all]", { y: -60, opacity: 0, duration: 0.22, ease: "power2.in" }, 0)
+        .to("[data-cl='1']", { opacity: 1, duration: 0.04 }, 0.12)
+        .fromTo(cl1, { width: 0 }, { ...cl1To, duration: 0.16 }, 0.14)
+        .to("[data-ink]", { opacity: 1, duration: 0.12, ease: "none" }, 0.3)
+        .to("[data-cl='1']", { opacity: 0, scale: 0.9, duration: 0.06 }, 0.38)
+        .to("[data-spec]", { opacity: 1, duration: 0.12, ease: "none" }, 0.38)
+        .fromTo("[data-corner]", { scale: 3, opacity: 0 }, { scale: 1, opacity: 0.6, duration: 0.2, stagger: 0.03, ease: "expo.out" }, 0.55)
+        .fromTo("[data-t1-label]", { opacity: 0 }, { opacity: 0.5, duration: 0.12, stagger: 0.04 }, 0.65);
 
       /* Sabbatai -> Folia -> Niveling, in one pinned stage. */
       const logo = el.querySelector<HTMLElement>("[data-t2-logo]")!;
@@ -88,24 +116,33 @@ export default function Universos({ fonts }: { fonts: string }) {
         const st = stage.getBoundingClientRect();
         return { x: b.left - st.left + b.width / 2 - st.width / 2, y: b.top - st.top + b.height / 2 - st.height / 2, scale: b.width / logo.offsetWidth };
       };
+      const [cl2, cl2To] = typeLine(2);
+      const [cl3, cl3To] = typeLine(3);
       gsap
         .timeline({ scrollTrigger: { trigger: tf, start: "top top", end: "bottom bottom", scrub: 0.6, invalidateOnRefresh: true } })
+        .to("[data-spec]", { opacity: 0, duration: 0.03, ease: "none" }, 0)
+        .to("[data-cl='2']", { opacity: 1, duration: 0.01 }, 0)
+        .fromTo(cl2, { width: 0 }, { ...cl2To, duration: 0.07 }, 0.005)
+        .to("[data-cl='2']", { opacity: 0, duration: 0.02 }, 0.09)
         /* a sticker lands on the specimen sheet, and the carnival bursts out from behind it */
-        .fromTo(logo, { xPercent: -50, yPercent: -50, scale: 0, rotate: -28 }, { scale: 1, rotate: -6, duration: 0.08, ease: "back.out(2.2)" }, 0.02)
-        .fromTo("[data-burst]", { clipPath: "circle(0% at 50% 50%)" }, { clipPath: "circle(75% at 50% 50%)", duration: 0.14, stagger: 0.035, ease: "power2.in" }, 0.08)
-        .fromTo("[data-ff-layer]", { clipPath: "circle(0% at 50% 50%)" }, { clipPath: "circle(75% at 50% 50%)", duration: 0.14, ease: "power2.in" }, 0.2)
-        .to(logo, { x: () => target().x, y: () => target().y, scale: () => target().scale, rotate: 0, duration: 0.1, ease: "power3.inOut" }, 0.3)
-        .fromTo("[data-t2-bar]", { yPercent: -110 }, { yPercent: 0, duration: 0.05, ease: "back.out(1.6)" }, 0.34)
-        .from("[data-ff-in]", { y: 40, opacity: 0, stagger: 0.015, duration: 0.06 }, 0.32)
+        .fromTo(logo, { xPercent: -50, yPercent: -50, scale: 0, rotate: -28 }, { scale: 1, rotate: -6, duration: 0.08, ease: "back.out(2.2)" }, 0.09)
+        .fromTo("[data-burst]", { clipPath: "circle(0% at 50% 50%)" }, { clipPath: "circle(75% at 50% 50%)", duration: 0.12, stagger: 0.03, ease: "power2.in" }, 0.13)
+        .fromTo("[data-ff-layer]", { clipPath: "circle(0% at 50% 50%)" }, { clipPath: "circle(75% at 50% 50%)", duration: 0.12, ease: "power2.in" }, 0.23)
+        .to(logo, { x: () => target().x, y: () => target().y, scale: () => target().scale, rotate: 0, duration: 0.1, ease: "power3.inOut" }, 0.32)
+        .fromTo("[data-t2-bar]", { yPercent: -110 }, { yPercent: 0, duration: 0.05, ease: "back.out(1.6)" }, 0.36)
+        .from("[data-ff-in]", { y: 40, opacity: 0, stagger: 0.015, duration: 0.06 }, 0.34)
         /* while the party holds, the scroll still moves it: the photo pushes in */
-        .fromTo("[data-ff-photo]", { scale: 1 }, { scale: 1.14, duration: 0.4, ease: "none" }, 0.2)
+        .fromTo("[data-ff-photo]", { scale: 1 }, { scale: 1.14, duration: 0.36, ease: "none" }, 0.24)
         /* then it switches off like an old TV, and the System switches on */
         .to("[data-ff-all]", { scaleY: 0.006, filter: "brightness(3)", duration: 0.07, ease: "power3.in" }, 0.56)
         .to("[data-ff-all]", { scaleX: 0, duration: 0.04, ease: "power3.in" }, 0.63)
-        .fromTo("[data-t3-sys]", { scaleY: 0.02, scaleX: 0.3, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.05, ease: "power2.out" }, 0.68)
-        .to("[data-t3-sys]", { scaleY: 1, duration: 0.06, ease: "back.out(1.8)" }, 0.73)
-        .fromTo("[data-type]", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.1, ease: "steps(32)" }, 0.79)
-        .from("[data-sys-btn]", { y: 12, opacity: 0, stagger: 0.02, duration: 0.05 }, 0.9)
+        .to("[data-cl='3']", { opacity: 1, duration: 0.01 }, 0.66)
+        .fromTo(cl3, { width: 0 }, { ...cl3To, duration: 0.06 }, 0.665)
+        .to("[data-cl='3']", { opacity: 0, duration: 0.02 }, 0.74)
+        .fromTo("[data-t3-sys]", { scaleY: 0.02, scaleX: 0.3, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.05, ease: "power2.out" }, 0.75)
+        .to("[data-t3-sys]", { scaleY: 1, duration: 0.05, ease: "back.out(1.8)" }, 0.8)
+        .fromTo("[data-type]", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.08, ease: "steps(32)" }, 0.85)
+        .from("[data-sys-btn]", { y: 12, opacity: 0, stagger: 0.02, duration: 0.04 }, 0.93)
         .to({}, { duration: 0.05 }, 0.95);
 
       gsap.from("[data-phone]", { y: 80, opacity: 0, duration: 1, stagger: 0.15, ease: "expo.out", scrollTrigger: { trigger: "[data-phone]", start: "top 85%" } });
@@ -127,7 +164,7 @@ export default function Universos({ fonts }: { fonts: string }) {
     <div ref={root} className={`${fonts} u-root`}>
       <style>{css}</style>
       <div data-cursor aria-hidden className="u-cursor pointer-events-none fixed left-0 top-0 z-[100] hidden [@media(pointer:fine)]:block" />
-      <Specimen />
+      <GatheringSpecimen />
 
       {/* Nav: on a project, it says which one, how far along, and where the real thing lives */}
       <header className="u-nav fixed inset-x-0 top-0 z-[80] grid grid-cols-[1fr_auto] items-center gap-2 gap-y-3 sm:grid-cols-[1fr_auto_1fr] whitespace-nowrap px-4 py-4 md:px-8">
@@ -165,42 +202,25 @@ export default function Universos({ fonts }: { fonts: string }) {
         </nav>
       </header>
 
-      {/* ============================== HOME: the name is the first specimen */}
-      <section id="topo" className="u-hero relative h-svh min-h-[600px] overflow-hidden" data-face={face ?? undefined}>
-        <h1 className="sr-only">Davi Machado, desenvolvedor criativo</h1>
-        <div data-specimen="name" data-frame="frame-name" className="absolute inset-x-0 top-[44%] mx-auto aspect-[2.4] w-[min(90vw,980px)] -translate-y-1/2">
-          <div id="frame-name" className="absolute inset-0" />
-        </div>
+      {/* ============================== HOME: code that compiles into the page, then the first project */}
+      <section id="topo" data-t1 className="relative h-[230vh]">
+        <div className="u-hero sticky top-0 h-svh min-h-[560px] overflow-hidden" data-face={face ?? undefined}>
+          <div data-home-all className="absolute inset-0">
+            <Home key={run} setFace={setFace} onReplay={() => setRun((r) => r + 1)} />
+          </div>
+          <div data-ink className="pointer-events-none absolute inset-0 bg-[#0a0a0a] opacity-0" />
+          <CodeLine n={1} name="Sabbatai" />
 
-        <div data-home-ui className="relative flex h-full flex-col justify-between px-5 pb-6 pt-20 md:px-8">
-          <p data-home-in className="max-w-[24rem] text-[1rem] leading-snug opacity-80">
-            Desenvolvedor criativo em Ouro Preto. Faço sites, aplicações e experiências interativas, cada uma com a cara de quem ela serve.
-          </p>
-
-          <div>
-            <div data-home-in className="mb-4 flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
-              <p className="text-[clamp(1.4rem,2.6vw,2.2rem)] font-[700] leading-none tracking-[-0.02em]">Três projetos, três universos.</p>
-              <p className="text-[0.85rem] opacity-60">Role para entrar em cada um, ou escolha ↓</p>
-            </div>
-            <ul id="projetos" aria-label="Projetos" className="grid border-t border-current/20 md:grid-cols-3 md:gap-x-8" onPointerLeave={() => setFace(null)}>
-              {projects.map((p) => (
-                <li key={p.face} data-home-in className="border-b border-current/20">
-                  <a
-                    href={`#${p.face}`}
-                    onPointerEnter={(e) => e.pointerType === "mouse" && setFace(p.face)}
-                    onFocus={() => setFace(p.face)}
-                    onBlur={() => setFace(null)}
-                    className="group flex items-baseline gap-4 py-3"
-                  >
-                    <span className="text-[0.75rem] tabular-nums opacity-50">{p.n}</span>
-                    <span className="text-[1.05rem] font-[600]">{p.name}</span>
-                    <span className="ml-auto truncate text-[0.8rem] opacity-60">
-                      {p.cat} <span className="inline-block transition-transform group-hover:translate-y-0.5">↓</span>
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
+          {/* the viewer the dust gathers in */}
+          <div data-specimen="ore" data-frame="frame-t1" className="pointer-events-none absolute inset-x-5 bottom-[18%] top-[18%] text-[#f4f4f2] md:inset-x-[22%]">
+            <div id="frame-t1" className="absolute inset-0" />
+            {["left-0 top-0 border-l border-t", "right-0 top-0 border-r border-t", "bottom-0 left-0 border-b border-l", "bottom-0 right-0 border-b border-r"].map((c) => (
+              <span key={c} data-corner className={`absolute size-3 border-current opacity-0 ${c}`} />
+            ))}
+            <span data-t1-label className="sb-label absolute left-4 top-3 opacity-0">Specimen 00</span>
+            <span data-t1-label className="sb-label absolute right-4 top-3 opacity-0">Raw ore</span>
+            <span data-t1-label className="sb-label absolute bottom-3 left-4 opacity-0">Commodity advisory</span>
+            <span data-t1-label className="sb-label absolute bottom-3 right-4 opacity-0">Sabbatai</span>
           </div>
         </div>
       </section>
@@ -228,6 +248,9 @@ export default function Universos({ fonts }: { fonts: string }) {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img data-t2-logo src="/u/folia/logo-folia.png" alt="Federal Folia" className="pointer-events-none absolute left-1/2 top-1/2 z-20 w-[min(70vw,440px)] drop-shadow-[6px_6px_0_#141414]" style={{ transform: "scale(0)" }} />
           </div>
+
+          <CodeLine n={2} name="Federal Folia" />
+          <CodeLine n={3} name="Niveling" />
 
           <div data-t3-sys className="relative w-[min(30rem,calc(100vw-2.5rem))] opacity-0">
             <SystemWindow title="SISTEMA" alert>
@@ -275,15 +298,25 @@ export default function Universos({ fonts }: { fonts: string }) {
       </section>
 
       {/* ============================== FIM: the particles find the name again */}
-      <section id="fim" className="relative flex min-h-svh flex-col justify-between overflow-hidden bg-[#0a0a0a] px-5 pb-6 pt-24 font-[family-name:var(--u-home)] text-[#f4f4f2] md:px-8">
-        <p data-fim-in className="text-[clamp(1.4rem,2.6vw,2.2rem)] font-[700] leading-none tracking-[-0.02em]">
-          Três projetos, três universos. <span className="opacity-40">O próximo pode ser o seu.</span>
+      <section id="fim" className="u-fim relative flex min-h-svh flex-col justify-between px-5 pb-6 pt-24 font-[family-name:var(--u-home)] md:px-8">
+        <p data-fim-in className="font-[family-name:var(--u-jet)] text-[0.75rem] opacity-50">
+          {"// fim do passeio: três projetos, três universos"}
         </p>
-        <div data-specimen="name" data-frame="frame-end" className="mx-auto aspect-[2.4] w-[min(80vw,820px)]">
-          <div id="frame-end" className="h-full w-full" />
+        <div data-fim-in>
+          <p className="w-fit rounded-lg bg-[#0f1115] px-5 py-4 font-[family-name:var(--u-jet)] text-[clamp(0.9rem,1.5vw,1.3rem)] text-[#c9d1d9]">
+            <span className="tk-p">{"<"}</span>
+            <span className="tk-t">Projeto</span> <span className="tk-a">n</span>
+            <span className="tk-p">{"={"}</span>
+            <span className="tk-n">4</span>
+            <span className="tk-p">{"}"}</span> <span className="tk-a">nome</span>
+            <span className="tk-p">=</span>
+            <span className="tk-s">&quot;o seu&quot;</span> <span className="tk-p">{"/>"}</span>
+            <span className="u-caret u-blink inline-block" />
+          </p>
+          <h2 className="mt-8 max-w-[13ch] text-[clamp(3rem,9vw,9rem)] font-[700] leading-[0.88] tracking-[-0.045em] [font-variation-settings:'wdth'_80,'opsz'_96]">O próximo universo pode ser o seu.</h2>
         </div>
         <div data-fim-in className="flex flex-wrap items-end justify-between gap-6 border-t border-current/20 pt-5">
-          <a href="mailto:davisamasoa@gmail.com" className="rounded-full bg-[#f4f4f2] px-6 py-3 text-[0.95rem] font-[600] text-[#0a0a0a] transition-transform hover:-translate-y-0.5">
+          <a href="mailto:davisamasoa@gmail.com" className="rounded-full bg-[#111] px-6 py-3 text-[0.95rem] font-[600] text-[#eeebe4] transition-transform hover:-translate-y-0.5">
             Vamos conversar ↗
           </a>
           <ul className="flex flex-wrap gap-x-6 gap-y-2 text-[0.85rem] opacity-70">
@@ -302,14 +335,37 @@ export default function Universos({ fonts }: { fonts: string }) {
 }
 
 const css = `
-.u-root { background: #0a0a0a; }
+.u-root { background: #eeebe4; }
 @media (pointer: fine) { .u-root, .u-root a, .u-root button { cursor: none; } }
 
-/* Home: ink, like the specimen sheet; pointing at a project dresses it */
-.u-hero { background: #0a0a0a; color: #f4f4f2; font-family: var(--u-home); transition: background-color .5s ease, color .5s ease; }
-.u-hero[data-face="sabbatai"] { background: #f4f4f2; color: #0a0a0a; }
+/* Home: warm paper, the page the code compiles into; pointing at a project dresses it */
+.u-hero, .u-fim { background: #eeebe4; color: #111; font-family: var(--u-home); transition: background-color .5s ease, color .5s ease; }
+.u-hero[data-face="sabbatai"] { background: #0a0a0a; color: #f4f4f2; }
 .u-hero[data-face="folia"] { background: #9030d8; color: #f2e9be; }
 .u-hero[data-face="niveling"] { background: #05070d; color: #e7ecf7; background-image: radial-gradient(90% 60% at 50% 0%, rgba(91,140,255,.28), transparent 70%); }
+.u-name { font-weight: 700; font-variation-settings: 'wdth' 80, 'opsz' 96; transition: color .3s; }
+.u-hero[data-face="sabbatai"] .u-name { font-family: var(--u-sabsans); font-weight: 300; font-variation-settings: normal; }
+.u-hero[data-face="folia"] .u-name { font-family: var(--u-archivo); font-weight: 900; font-stretch: 62%; font-variation-settings: "wght" 900, "wdth" 62; text-transform: uppercase; color: #fabf0a; text-shadow: .04em .04em 0 #141414; }
+.u-hero[data-face="niveling"] .u-name { font-family: var(--u-chakra); text-transform: uppercase; text-shadow: 0 0 40px #5b8cff88; }
+
+/* The editor */
+.tk-c { color: #6b7280; font-style: italic; } .tk-k { color: #c792ea; } .tk-f { color: #82aaff; } .tk-t { color: #f07178; }
+.tk-a { color: #ffcb6b; } .tk-s { color: #c3e88d; } .tk-p { color: #89ddff; } .tk-n { color: #f78c6c; }
+.u-caret { width: .55em; height: 1.15em; margin-left: 1px; vertical-align: -0.2em; background: #e0561b; }
+@keyframes u-blink { 50% { opacity: 0; } }
+.u-blink, [data-line]:last-child .u-caret { animation: u-blink 1s steps(1) infinite; }
+.u-code-btn { border-radius: 999px; padding: .45rem .8rem; box-shadow: inset 0 0 0 1px currentColor; opacity: .75; transition: opacity .2s, background-color .2s, color .2s; }
+.u-code-btn:hover { opacity: 1; background: #111; color: #eeebe4; }
+
+/* Devtools on hover: the page shows what it is made of */
+@media (pointer: fine) {
+  [data-inspect] { position: relative; }
+  [data-inspect]::after { content: attr(data-inspect); position: absolute; left: 0; top: -1.7rem; padding: .15rem .45rem; font: 500 10px/1.4 var(--u-jet); letter-spacing: 0; text-transform: none; color: #fff; background: #e0561b; white-space: nowrap; opacity: 0; transform: translateY(4px); transition: opacity .2s, transform .2s; pointer-events: none; }
+  [data-inspect]:hover { outline: 1px dashed #e0561b; outline-offset: 6px; }
+  [data-inspect]:hover::after { opacity: 1; transform: none; }
+}
+
+.sb-label { font-family: var(--u-plex); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; line-height: 1; }
 
 /* Niveling page: the real layout classes and hero */
 .nv .container { width: 100%; max-width: 1120px; margin-inline: auto; padding-inline: clamp(16px, 4vw, 32px); }
@@ -328,13 +384,13 @@ const css = `
 @media (max-width: 640px) { .nv-second { display: none; } }
 
 /* Chrome per universe */
-.u-nav { font-family: var(--u-home); color: #f4f4f2; transition: color .4s, top .4s; }
-.u-pill { border-radius: 999px; background: #8882; transition: background .4s, border-radius .4s, box-shadow .4s, color .4s; }
+.u-nav { font-family: var(--u-home); color: #f4f4f2; mix-blend-mode: difference; transition: color .4s, top .4s; }
+.u-pill { border-radius: 999px; background: transparent; box-shadow: inset 0 0 0 1px currentColor; transition: background .4s, border-radius .4s, box-shadow .4s, color .4s; }
+html[data-u="folia"] .u-nav, html[data-u="niveling"] .u-nav { mix-blend-mode: normal; }
 .u-seg { display: block; width: 22px; height: 2px; background: currentColor; opacity: .25; transition: opacity .4s; }
 .u-seg.on { opacity: 1; }
 @keyframes u-chapter-in { from { opacity: 0; transform: translateY(-10px); } }
 .u-chapter-in { animation: u-chapter-in .6s cubic-bezier(.2,1,.3,1); }
-html[data-u="home"] .u-nav:has(+ section .u-hero[data-face="sabbatai"]) { color: #0a0a0a; }
 html[data-u="sabbatai"] .u-nav { color: #f4f4f2; mix-blend-mode: difference; font-family: var(--u-sabsans); font-weight: 300; }
 html[data-u="sabbatai"] .u-me { font-size: 1.35rem; letter-spacing: -.03em; }
 html[data-u="sabbatai"] .u-pill, html[data-u="sabbatai"] .u-chapter { font-family: var(--u-plex); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }

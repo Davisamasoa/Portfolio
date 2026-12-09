@@ -315,11 +315,9 @@ export default function Specimen({ gather }: { gather?: number } = {}) {
 				const unit = visibleHeight / height; // world units per canvas pixel
 				points.position.set((current.x - width / 2) * unit, -(current.y - height / 2) * unit, 0);
 				points.scale.setScalar(current.r * unit);
-				// The name must read: it does not spin or lean, only follows the cursor a little
-				const flat = state ? (state.a.shape === "name" ? 1 - smooth(state.t) : 0) + (state.b.shape === "name" ? smooth(state.t) : 0) : 0;
-				points.rotation.y = ((reduceMotion ? 0 : time * 0.12) + window.scrollY * 0.00035) * (1 - flat) + mouse.tiltY * 0.25;
+				points.rotation.y = (reduceMotion ? 0 : time * 0.12) + window.scrollY * 0.00035 + mouse.tiltY * 0.25;
 				// Leaning a little toward the viewer, so the tops of bars, heaps and beans show
-				points.rotation.x = 0.32 * (1 - flat) - mouse.tiltX * 0.15;
+				points.rotation.x = 0.32 - mouse.tiltX * 0.15;
 
 				if (current.opacity < 0.005) {
 					if (drawn) renderer.clear();
