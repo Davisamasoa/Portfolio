@@ -90,6 +90,19 @@ const pt = {
     bio: "Sou Davi Machado. Estudo Ciência da Computação na UFOP e programo desde 2021. Cuido de tudo num projeto, da estrutura do código ao último detalhe de movimento, e você fala direto comigo do início ao fim.",
     logic: { title: "Lógica", items: ["TypeScript", "React e Next.js", "Supabase e PostgreSQL", "React Native e Expo", "Three.js e WebGL"] },
     art: { title: "Arte", items: ["Direção de interface", "Motion e interação", "Tipografia", "Design no Figma"] },
+    stacks: {
+      title: "Tecnologias",
+      hint: "Passe o mouse ou toque: os portais onde usei acendem.",
+      usedIn: "Usei em",
+    },
+    study: {
+      title: "Onde estudo",
+      course: "Ciência da Computação",
+      school: "UFOP, Universidade Federal de Ouro Preto",
+      since: 2021,
+      sinceLabel: "programando desde",
+      years: "anos",
+    },
     makes: {
       title: "O que eu faço",
       items: ["Sites institucionais e landing pages", "Aplicações web sob medida", "Experiências interativas"],
@@ -298,6 +311,19 @@ const en: Dictionary = {
     bio: "I'm Davi Machado. I study Computer Science at UFOP and have been programming since 2021. I take care of everything in a project, from the structure of the code to the last detail of motion, and you work directly with me from start to finish.",
     logic: { title: "Logic", items: ["TypeScript", "React and Next.js", "Supabase and PostgreSQL", "React Native and Expo", "Three.js and WebGL"] },
     art: { title: "Art", items: ["Interface direction", "Motion and interaction", "Typography", "Design in Figma"] },
+    stacks: {
+      title: "Technologies",
+      hint: "Hover or tap: the portals where I used it light up.",
+      usedIn: "Used in",
+    },
+    study: {
+      title: "Where I study",
+      course: "Computer Science",
+      school: "UFOP, Federal University of Ouro Preto",
+      since: 2021,
+      sinceLabel: "programming since",
+      years: "years",
+    },
     makes: {
       title: "What I make",
       items: ["Corporate websites and landing pages", "Custom web applications", "Interactive experiences"],

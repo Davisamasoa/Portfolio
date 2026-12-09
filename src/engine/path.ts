@@ -116,16 +116,10 @@ export function viewProgress(i: number) {
 
 /**
  * Past the last portal the journey leaves the line of portals for two places of its own:
- * high above it (about), then far below and beyond it, looking back at every portal
- * (contact). One segment each.
+ * high above its start, looking down along it (about), then far below and beyond it,
+ * looking back at every portal (contact). One segment each.
  */
 export const TAIL = 2;
-
-/** Where the about station's landmark floats. */
-export function aboutLandmark(j: Journey): Vec3 {
-  const { mid } = extent(j);
-  return [11, 60, mid - 12];
-}
 
 function extent(j: Journey) {
   const zs = j.portals.map((p) => p.position[2]);
@@ -136,11 +130,10 @@ function extent(j: Journey) {
 
 /** The about and contact stations: where the camera stands and what it looks at. */
 export function stations(j: Journey): { about: CameraPose; contact: CameraPose } {
-  const { last, mid } = extent(j);
-  const l = aboutLandmark(j);
+  const { first, last, mid } = extent(j);
   return {
-    // The landmark sits right of centre, beside the text
-    about: { position: [0, l[1] - 6, mid + 12], target: [l[0] - 9, l[1] - 1, l[2]] },
+    // High above the first portals, looking down along the whole line of them (right of the text)
+    about: { position: [-14, 40, first + 40], target: [-28, -8, mid] },
     // Turned around below the far end: the portals sit right of the text, receding
     contact: { position: [-6, -24, last - 34], target: [9, -3, mid] },
   };

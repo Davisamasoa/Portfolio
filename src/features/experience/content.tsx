@@ -5,6 +5,7 @@
 import { CopyEmail } from "@/components/copy-email";
 import { dictionaries, profile } from "@/content";
 import type { ProjectDefinition } from "@/core/types";
+import { AboutStacks } from "./AboutStacks";
 
 const t = dictionaries.pt;
 
@@ -35,25 +36,38 @@ export function Hero({ count }: { count: number }) {
 
 export function About({ id = "sobre" }: { id?: string }) {
   const m = t.manifest;
+  const year = new Date().getFullYear();
   return (
-    <section className="about" id={id} aria-labelledby={`${id}-title`}>
-      <img className="about-photo" src={profile.photo} alt={m.photoAlt} width={480} height={600} loading="lazy" decoding="async" />
-      <div className="about-body">
-        <h2 id={`${id}-title`} className="about-kicker">
-          Sobre mim
-        </h2>
-        <p className="about-bio">{m.bio}</p>
-        <div className="about-cols">
-          {[m.logic, m.art, m.makes].map((g) => (
-            <div key={g.title}>
-              <h3>{g.title}</h3>
-              <ul>
-                {g.items.map((x) => (
-                  <li key={x}>{x}</li>
-                ))}
-              </ul>
-            </div>
-          ))}
+    <section className="outro about" id={id} aria-labelledby={`${id}-title`}>
+      <div className="about-who">
+        <img className="about-photo" src={profile.photo} alt={m.photoAlt} width={96} height={120} loading="lazy" decoding="async" />
+        <span>Sobre mim</span>
+      </div>
+      <h2 id={`${id}-title`} className="outro-title">
+        {m.title}.
+      </h2>
+      <p className="outro-text">{m.bio}</p>
+      <div className="about-grid">
+        <AboutStacks
+          projects={t.work.projects.map((p) => ({ slug: p.slug, name: p.name, stack: p.stack }))}
+          title={m.stacks.title}
+          hint={m.stacks.hint}
+          usedIn={m.stacks.usedIn}
+        />
+        <div className="about-study">
+          <p className="about-label">{m.study.title}</p>
+          <p className="about-course">{m.study.course}</p>
+          <p className="about-school">{m.study.school}</p>
+          <div className="about-line" style={{ "--k": Math.min(1, (year - m.study.since) / (year - m.study.since + 1)) } as React.CSSProperties}>
+            <span>{m.study.since}</span>
+            <i aria-hidden />
+            <span>
+              {m.study.sinceLabel} {m.study.since}, {year - m.study.since} {m.study.years}
+            </span>
+          </div>
+          <p className="about-art">
+            <span>{m.art.title}</span> {m.art.items.join(" · ")}
+          </p>
         </div>
       </div>
     </section>

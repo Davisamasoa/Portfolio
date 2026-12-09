@@ -5,7 +5,7 @@
  */
 import * as THREE from "three";
 import type { PortalConfig, PortalPlacement } from "../../core/types";
-import { APPROACH, aboutLandmark, arcLift, arcPose, diveTarget, segmentAt, viewAt, type CameraPose, type Journey, type Vec3 } from "../path";
+import { APPROACH, arcLift, arcPose, diveTarget, segmentAt, viewAt, type CameraPose, type Journey, type Vec3 } from "../path";
 import { createPortal, type PortalHandle } from "../portals/factory";
 import { compositeFragment, compositeVertex, dustFragment, dustVertex, skyFragment, skyVertex, starsFragment, starsVertex } from "./shaders";
 import { QUALITY_PROFILE, type Quality } from "../quality";
@@ -30,65 +30,6 @@ export interface SpaceController {
   /** Screen centre and radius of a portal, in CSS pixels. */
   project: (i: number) => { x: number; y: number; r: number } | null;
   dispose: () => void;
-}
-
-/**
- * The about station's landmark: a slow body of light with a tilted ring, high above the
- * portals, out of sight from the journey. A place to fly to, not a portal.
- */
-function makeLandmark(at: Vec3, pixel: number) {
-  const n = 5200;
-  const pos = new Float32Array(n * 3);
-  const seed = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    seed[i] = Math.random();
-    if (i < n * 0.55) {
-      // A sphere, denser at its surface
-      const u = Math.random() * 2 - 1;
-      const a = Math.random() * Math.PI * 2;
-      const r = 4.2 * Math.pow(Math.random(), 0.25);
-      const q = Math.sqrt(1 - u * u);
-      pos.set([Math.cos(a) * q * r, u * r, Math.sin(a) * q * r], i * 3);
-    } else {
-      // The ring, tilted, with a little thickness
-      const a = Math.random() * Math.PI * 2;
-      const r = 7 + Math.random() * 2.6 + (Math.random() < 0.3 ? Math.random() * 1.5 : 0);
-      const y = (Math.random() - 0.5) * 0.18;
-      pos.set([Math.cos(a) * r, y, Math.sin(a) * r], i * 3);
-    }
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute("aSeed", new THREE.BufferAttribute(seed, 1));
-  const mat = new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    uniforms: { uTime: { value: 0 }, uPixel: { value: pixel } },
-    vertexShader: `
-      attribute float aSeed;
-      uniform float uTime;
-      uniform float uPixel;
-      varying float vA;
-      void main() {
-        vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        gl_PointSize = min((1.2 + aSeed * 1.6) * uPixel * (30.0 / -mv.z), 6.0 * uPixel);
-        vA = 0.35 + 0.65 * (0.5 + 0.5 * sin(uTime * (0.6 + aSeed) + aSeed * 40.0));
-        gl_Position = projectionMatrix * mv;
-      }`,
-    fragmentShader: `
-      varying float vA;
-      void main() {
-        float d = length(gl_PointCoord - 0.5);
-        if (d > 0.5) discard;
-        gl_FragColor = vec4(vec3(1.0, 0.93, 0.82) * vA * smoothstep(0.5, 0.0, d), 1.0);
-      }`,
-  });
-  const points = new THREE.Points(geo, mat);
-  points.position.set(...at);
-  points.rotation.set(0.42, 0, -0.3);
-  points.frustumCulled = false;
-  return { points, mat };
 }
 
 function makeStars(count: number, zFrom: number, zTo: number, pixel: number) {
@@ -248,8 +189,6 @@ export function createSpace(o: SpaceOptions): SpaceController {
   bgScene.add(stars.points);
   const dust = makeDust(profile.dust, 60, dpr);
   scene.add(dust.motes, dust.lines);
-  const landmark = makeLandmark(aboutLandmark(o.journey), dpr);
-  scene.add(landmark.points);
 
   const portals: PortalHandle[] = o.portals.map(({ config, placement }) => {
     const h = createPortal(config, placement, dpr, profile.extras);
@@ -273,6 +212,7 @@ export function createSpace(o: SpaceOptions): SpaceController {
   const vel = new THREE.Vector3();
   let roll = 0;
   const lensK = o.portals.map(({ config }) => 0.55 + (config.intensity ?? 0.7) * 0.5);
+  const litK = o.portals.map(() => 0);
   // A direct flight to a far place (a station), outside the scroll: see travelTo
   let jump: { k: number; dur: number; from: CameraPose; to: number; done: () => void } | null = null;
   const lookAt = new THREE.Vector3(0, 0, -10);
@@ -395,16 +335,22 @@ export function createSpace(o: SpaceOptions): SpaceController {
     let k = 0;
     const labels = o.labels();
     fwd.set(0, 0, -1).applyQuaternion(camera.quaternion);
+    // Past the last portal (about, contact) the whole line of them stays in sight
+    const far = Math.min(1, Math.max(0, frame.t - portals.length + 0.5)) * 110;
     for (let i = 0; i < portals.length; i++) {
       const p = portals[i];
       const d = p.group.position.distanceTo(pos);
       const ahead = rel.subVectors(p.group.position, pos).dot(fwd);
-      const visible = d < 150 && ahead > -3;
+      const visible = (d < 150 + far || (litK[i] > 0.01 && d < 280)) && ahead > -3;
       p.group.visible = visible;
       if (d < 110 || i <= seg + 2) p.load(loader);
       const pn = i === di ? near : 0;
-      const opacity = Math.min(1, Math.max(0, (130 - d) / 50));
-      if (visible) p.update(camera, time, { near: pn, hover: frame.hover === i ? 1 : 0, opacity, live: d < 55 || i === seg, focus: Math.min(1, Math.max(0, (34 - d) / 26)) });
+      // Lit from outside: these portals reach further and glow, the others step back
+      const lit = frame.lit.length ? (frame.lit.includes(i) ? 1 : -1) : 0;
+      litK[i] += (lit - litK[i]) * Math.min(1, dt * 5);
+      const reach = Math.max(0, litK[i]);
+      const opacity = Math.min(1, Math.max(0, (130 + far + reach * 140 - d) / 50)) * (1 - Math.max(0, -litK[i]) * 0.7);
+      if (visible) p.update(camera, time, { near: pn, hover: Math.max(frame.hover === i ? 1 : 0, reach), opacity, live: d < 55 || i === seg, focus: Math.min(1, Math.max(0, (34 - d) / 26)) });
 
       if (visible && k < 4 && ahead > 1) {
         const s = project(i);
@@ -452,8 +398,6 @@ export function createSpace(o: SpaceOptions): SpaceController {
       du.uLightCol.value[j].copy(lightCol[j]);
     }
     stars.mat.uniforms.uTime.value = time;
-    landmark.mat.uniforms.uTime.value = time;
-    landmark.points.rotation.y = time * 0.05;
 
     // The space takes on the colour of the portal ahead as the camera closes in
     const c = colors[di >= 0 ? di : seg];
@@ -546,8 +490,6 @@ export function createSpace(o: SpaceOptions): SpaceController {
       sky.dispose();
       bgRT.dispose();
       composite.dispose();
-      landmark.points.geometry.dispose();
-      landmark.mat.dispose();
       renderer.dispose();
     },
   };

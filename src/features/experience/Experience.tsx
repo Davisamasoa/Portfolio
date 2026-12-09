@@ -326,6 +326,7 @@ export function Experience({ projects, initial, basePath, projectBase, children,
       el.style.transform = `translate3d(0, ${((1 - k) * 28).toFixed(1)}px, 0)`;
       el.style.visibility = k > 0.01 ? "visible" : "hidden";
       el.toggleAttribute("data-on", k > 0.6);
+      if (el === aboutRef.current && k < 0.3 && frame.lit.length) frame.lit = [];
     };
     onScroll();
     syncRef.current = onScroll;
@@ -366,6 +367,18 @@ export function Experience({ projects, initial, basePath, projectBase, children,
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("keydown", onKey);
     window.addEventListener("popstate", onPop);
+    // About lights portals by technology and can fly to one
+    const onLit = (e: Event) => {
+      const slugs = (e as CustomEvent<string[]>).detail;
+      frame.lit = projects.flatMap((p, i) => (slugs.includes(p.slug) ? [i] : []));
+    };
+    const onGoTo = (e: Event) => {
+      const i = projects.findIndex((p) => p.slug === (e as CustomEvent<string>).detail);
+      frame.lit = [];
+      if (i >= 0) look(i);
+    };
+    window.addEventListener("dim:lit", onLit);
+    window.addEventListener("dim:go", onGoTo);
     return () => {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("wheel", onWheel);
@@ -373,6 +386,8 @@ export function Experience({ projects, initial, basePath, projectBase, children,
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("popstate", onPop);
+      window.removeEventListener("dim:lit", onLit);
+      window.removeEventListener("dim:go", onGoTo);
     };
   }, [quality, journey, projects, enter, leave, go, look, index, projectPath]);
 

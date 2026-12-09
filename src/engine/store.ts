@@ -48,4 +48,6 @@ export const frame = {
   diveIndex: -1,
   /** Portal under the pointer, or -1. */
   hover: -1,
+  /** Portals lit from outside the space (a technology hovered in About), by index. */
+  lit: [] as number[],
 };
