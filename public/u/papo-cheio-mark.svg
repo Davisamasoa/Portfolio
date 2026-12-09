@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <!-- Logo do Papo Cheio: o arco laranja da tela Mês e o bico saindo pela abertura de baixo -->
+  <circle cx="100" cy="100" r="58" fill="none" stroke="#F5901F" stroke-width="22" stroke-linecap="round" stroke-dasharray="273.3 364.4" transform="rotate(135 100 100)"/>
+  <path d="M84 124 C92 128 108 128 116 124 C110 140 104 150 100 160 C96 150 90 140 84 124 Z" fill="#F5901F"/>
+</svg>
