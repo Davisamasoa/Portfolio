@@ -1,0 +1,48 @@
+"use client";
+
+/**
+ * Global experience state: the machine's state, behind a tiny external store. React reads
+ * it with `useExperience`; the render loop reads `getState()` directly. Per-frame values
+ * (camera, scroll) never go through here: they live in `frame`, a mutable object.
+ */
+import { useSyncExternalStore } from "react";
+import { initialState, transition, type ExperienceEvent, type ExperienceState } from "./machine";
+
+let state: ExperienceState = initialState;
+const listeners = new Set<() => void>();
+
+export function getState() {
+  return state;
+}
+
+export function dispatch(e: ExperienceEvent) {
+  const next = transition(state, e);
+  if (next === state) return false;
+  state = next;
+  listeners.forEach((l) => l());
+  return true;
+}
+
+function subscribe(l: () => void) {
+  listeners.add(l);
+  return () => listeners.delete(l);
+}
+
+export function useExperience() {
+  return useSyncExternalStore(subscribe, getState, () => initialState);
+}
+
+/** High-frequency values shared between the scroll, the camera and the HTML overlays. */
+export const frame = {
+  /** Journey progress the camera is easing towards, in segments. */
+  goal: 0,
+  /** Journey progress the camera is at. */
+  t: 0,
+  /** Pointer, -1..1. */
+  px: 0,
+  py: 0,
+  /** 0..1 while a universe is collapsing back into its portal. */
+  exit: 0,
+  /** Portal under the pointer, or -1. */
+  hover: -1,
+};

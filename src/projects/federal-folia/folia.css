@@ -1,0 +1,47 @@
+/* Federal Folia universe (palette, display type and stickers from the real identity) */
+.ffu { position: relative; overflow: hidden; background: #9030d8; color: #f2e9be; font-family: var(--ff-sans), system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.ffu [data-reveal] { opacity: 0; transform: translate3d(0, 40px, 0) scale(0.96); transition: opacity 0.6s, transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.ffu [data-reveal][data-in] { opacity: 1; transform: none; }
+.ffu-display, .ffu-title {
+  font-weight: 900;
+  font-stretch: 62%;
+  font-variation-settings: "wght" 900, "wdth" 62;
+  text-transform: uppercase;
+  line-height: 0.88;
+  letter-spacing: -0.01em;
+}
+.ffu-strip { position: relative; z-index: 3; height: 52px; overflow: hidden; background: #f2e9be; border-bottom: 3px solid #141414; margin-top: 64px; }
+.ffu-strip-track { display: flex; gap: 14px; width: max-content; height: 100%; align-items: center; padding-left: 14px; animation: ffu-run 30s linear infinite; }
+@keyframes ffu-run { to { transform: translateX(-50%); } }
+.ffu-chip { display: inline-flex; align-items: center; gap: 8px; padding: 3px 16px 3px 3px; border: 2.5px solid #141414; border-radius: 999px; box-shadow: 3px 3px 0 #141414; white-space: nowrap; font-weight: 900; font-stretch: 62%; font-variation-settings: "wght" 900, "wdth" 62; text-transform: uppercase; font-size: 20px; }
+.ffu-chip img { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #141414; object-fit: cover; }
+.ffu-open { position: relative; min-height: calc(100svh - 116px); display: grid; place-items: center; padding: 6vh 20px 10vh; isolation: isolate; }
+.ffu-rays { position: absolute; inset: -40%; z-index: -1; background: repeating-conic-gradient(from 0deg at 50% 50%, #9a3ae6 0deg 9deg, #8526cc 9deg 18deg); animation: ffu-spin 90s linear infinite; mask-image: radial-gradient(circle at 50% 50%, #000 20%, transparent 62%); }
+@keyframes ffu-spin { to { transform: rotate(1turn); } }
+.ffu-logo { width: min(64vw, 520px); filter: drop-shadow(8px 8px 0 #141414); animation: ffu-wob 4.5s ease-in-out infinite; }
+@keyframes ffu-wob { 0%, 100% { transform: rotate(-3deg) scale(1); } 50% { transform: rotate(2deg) scale(1.03); } }
+.ffu-sticker { position: absolute; margin: 0; padding: 8px 16px; border: 3px solid #141414; border-radius: 10px; box-shadow: 5px 5px 0 #141414; font-weight: 800; font-stretch: 125%; font-variation-settings: "wght" 800, "wdth" 125; text-transform: uppercase; font-size: clamp(11px, 1.1vw, 14px); letter-spacing: 0.02em; }
+.ffu-sticker-a { top: 9%; left: 7%; background: #fabf0a; color: #141414; rotate: -6deg; }
+.ffu-sticker-b { top: 16%; right: 8%; background: #ff3060; color: #f2e9be; rotate: 5deg; }
+.ffu-title { margin: 4vh 0 0; max-width: 21ch; text-align: center; font-size: clamp(2.1rem, 4.6vw, 4.8rem); color: #fabf0a; text-shadow: 4px 4px 0 #141414; }
+.ffu-deck-wrap { position: relative; padding: 10vh 0 16vh; background: #7a1fc0; border-top: 3px solid #141414; border-bottom: 3px solid #141414; }
+.ffu-deck { position: relative; height: min(62vh, 560px); display: grid; place-items: center; }
+.ffu-poster { position: absolute; height: 100%; aspect-ratio: 864 / 1080; object-fit: cover; border: 3px solid #141414; border-radius: 12px; box-shadow: 8px 8px 0 #141414; will-change: transform; transition: scale 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.ffu-poster:hover { scale: 1.06; z-index: 9 !important; }
+.ffu-story { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; padding: 14vh clamp(20px, 5vw, 72px); }
+.ffu-card { padding: 26px 26px 30px; border: 3px solid #141414; border-radius: 16px; box-shadow: 8px 8px 0 #141414; }
+.ffu-card-label { margin: 0 0 14px; font-weight: 900; font-stretch: 62%; font-variation-settings: "wght" 900, "wdth" 62; text-transform: uppercase; font-size: 34px; line-height: 0.9; }
+.ffu-card p { margin: 0; font-size: 16px; line-height: 1.55; font-weight: 500; }
+.ffu-list-wrap { padding: 0 clamp(20px, 5vw, 72px) 14vh; }
+.ffu-list-wrap .ffu-display { margin: 0 0 28px; font-size: clamp(2.8rem, 8vw, 7.5rem); color: #f2e9be; }
+.ffu-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.ffu-list li { display: flex; align-items: center; gap: 16px; padding: 18px 22px; background: #f2e9be; color: #141414; border: 3px solid #141414; border-radius: 14px; box-shadow: 5px 5px 0 #141414; font-size: clamp(16px, 1.6vw, 21px); font-weight: 700; }
+.ffu-check { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: #48d800; border: 2.5px solid #141414; font-weight: 900; }
+.ffu-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; padding: 0 clamp(20px, 5vw, 72px) 10vh; }
+.ffu-stack { display: flex; flex-wrap: wrap; gap: 8px; }
+.ffu-stack span { padding: 6px 14px; border: 2.5px solid #141414; border-radius: 999px; background: #f2e9be; color: #141414; font-weight: 700; font-size: 14px; }
+.ffu-cta { display: inline-flex; align-items: center; gap: 10px; height: 58px; padding: 0 28px; border: 3px solid #141414; border-radius: 999px; background: #ff3060; color: #f2e9be; box-shadow: 6px 6px 0 #141414; font-weight: 900; font-stretch: 62%; font-variation-settings: "wght" 900, "wdth" 62; text-transform: uppercase; font-size: 24px; text-decoration: none; transition: transform 0.15s, box-shadow 0.15s; }
+.ffu-cta:hover { transform: translate(-2px, -2px); box-shadow: 8px 8px 0 #141414; }
+.ffu-cta:active { transform: translate(4px, 4px); box-shadow: 2px 2px 0 #141414; }
+@media (max-width: 860px) { .ffu-story { grid-template-columns: 1fr; } .ffu-sticker-a { top: 4%; } .ffu-sticker-b { top: auto; bottom: 30%; } }
+@media (prefers-reduced-motion: reduce) { .ffu-strip-track, .ffu-rays, .ffu-logo { animation: none; } .ffu [data-reveal] { transition: none; opacity: 1; transform: none; } }

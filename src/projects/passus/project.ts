@@ -1,0 +1,11 @@
+import type { ProjectDefinition } from "../../core/types";
+import { fromContent } from "../base";
+
+export const passusProject = {
+  ...fromContent("passus"),
+  order: 5,
+  highlights: ["Grade editorial de cases", "Imagens em destaque", "Tipografia refinada", "Navegação direta entre serviços e clientes"],
+  assets: { cover: "/work/passus.png" },
+  theme: { background: "#f2efe8", foreground: "#141414", accent: "#b3261e", muted: "#6b665e", colorScheme: "light" },
+  portal: { variant: "editorial", shape: "rect", color: "#b3261e", color2: "#f2efe8", layers: ["/work/passus.png"], intensity: 0.6 },
+} satisfies ProjectDefinition;
