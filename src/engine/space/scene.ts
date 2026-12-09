@@ -358,12 +358,13 @@ export function createSpace(o: SpaceOptions): SpaceController {
     // The constellation shows only around the about station, and not on tall (phone) screens
     const aboutK = Math.max(0, 1 - Math.abs(vt - aboutT) / 0.6) ** 2;
     constellation?.update(time, dt, frame.litTech, camera.aspect < 0.8 ? 0 : aboutK);
-    // A jump between sections fades the sun out, moves it while unseen, and fades it back
-    // in at the arrival; ordinary turns swing it gently across the sky
+    // A jump between sections fades the sun out, moves it while unseen, and fades it back in
     sunFade += ((jump ? 0 : 1) - sunFade) * (1 - Math.exp(-dt * (jump ? 6 : 2.2)));
-    sunGoal.copy(sunOffset).applyQuaternion(camera.quaternion);
+    // Taken from the view without its bank, and followed slowly: while scrolling the sun
+    // drifts with the turns like something far away, never jerks along with the camera
+    sunGoal.copy(sunOffset).applyQuaternion(quat);
     if (sunSmooth.lengthSq() < 0.5 || sunFade < 0.05) sunSmooth.copy(sunGoal);
-    else sunSmooth.lerp(sunGoal, 1 - Math.exp(-dt * 5)).normalize();
+    else sunSmooth.lerp(sunGoal, 1 - Math.exp(-dt * 0.7)).normalize();
     sun.update(camera, sunSmooth, time, (1 - near) * sunFade);
     // Past the last portal (about, contact) the whole line of them stays in sight
     const far = Math.min(1, Math.max(0, frame.t - portals.length + 0.5)) * 110;
