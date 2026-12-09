@@ -23,6 +23,7 @@ export const SHAPES = [
 	"globe",
 	"gem",
 	"dust",
+	"name",
 ] as const;
 
 export type Shape = (typeof SHAPES)[number];
@@ -709,6 +710,50 @@ const generators: Record<Shape, (count: number, rand: Rand) => Float32Array> = {
 			out[i * 3] = u[0] * r * 1.6;
 			out[i * 3 + 1] = u[1] * r;
 			out[i * 3 + 2] = u[2] * r;
+		}
+		return out;
+	},
+	// The portfolio's own specimen: "Davi Machado" drawn on a canvas and sampled from its
+	// filled pixels, two units tall, with a little depth so it still breathes in 3D.
+	name(count, rand) {
+		const W = 1400;
+		const H = 540;
+		const c = document.createElement("canvas");
+		c.width = W;
+		c.height = H;
+		const g = c.getContext("2d", { willReadFrequently: true })!;
+		const host = document.querySelector(".u-root") ?? document.body;
+		const family = getComputedStyle(host).getPropertyValue("--u-home").trim() || "sans-serif";
+		g.fillStyle = "#fff";
+		g.textAlign = "center";
+		g.font = `800 236px ${family}`;
+		g.fillText("Davi", W / 2, 232);
+		g.fillText("Machado", W / 2, 470);
+		const d = g.getImageData(0, 0, W, H).data;
+		const px: number[] = [];
+		let minX = W, maxX = 0, minY = H, maxY = 0;
+		for (let y = 0; y < H; y++) {
+			for (let x = 0; x < W; x++) {
+				if (d[(y * W + x) * 4 + 3] > 128) {
+					px.push(x, y);
+					if (x < minX) minX = x;
+					if (x > maxX) maxX = x;
+					if (y < minY) minY = y;
+					if (y > maxY) maxY = y;
+				}
+			}
+		}
+		const out = new Float32Array(count * 3);
+		const n = px.length / 2;
+		if (!n) return out;
+		const half = (maxY - minY) / 2;
+		const cx = (minX + maxX) / 2;
+		const cy = (minY + maxY) / 2;
+		for (let i = 0; i < count; i++) {
+			const k = Math.floor(rand() * n) * 2;
+			out[i * 3] = (px[k] + rand() - cx) / half;
+			out[i * 3 + 1] = -(px[k + 1] + rand() - cy) / half;
+			out[i * 3 + 2] = (rand() - 0.5) * 0.16;
 		}
 		return out;
 	},
