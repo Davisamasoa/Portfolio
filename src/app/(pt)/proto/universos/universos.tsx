@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { gsap } from "@/lib/motion";
+import { gsap, ScrollTrigger } from "@/lib/motion";
 import Specimen from "./sab/Specimen";
 import SabHero from "./sab/SabHero";
 import "./sab/sabbatai.css";
@@ -58,7 +58,7 @@ export default function Universos({ fonts }: { fonts: string }) {
     const past = (z: HTMLElement, f: number) => scrollY >= z.offsetTop + f * (z.offsetHeight - innerHeight);
     const decide = () => {
       const next: U =
-        top(fim) < innerHeight * 0.5 ? "fim" : past(tf, 0.74) ? "niveling" : past(tf, 0.22) ? "folia" : top(sab) < innerHeight * 0.5 ? "sabbatai" : "home";
+        top(fim) < innerHeight * 0.5 ? "fim" : past(tf, 0.66) ? "niveling" : past(tf, 0.2) ? "folia" : top(sab) < innerHeight * 0.5 ? "sabbatai" : "home";
       if (html.dataset.u !== next) {
         html.dataset.u = next;
         setU(next);
@@ -80,31 +80,39 @@ export default function Universos({ fonts }: { fonts: string }) {
       /* Sabbatai -> Folia -> Niveling, in one pinned stage. */
       const logo = el.querySelector<HTMLElement>("[data-t2-logo]")!;
       const spot = el.querySelector<HTMLElement>("[data-ff-spot]");
+      const stage = logo.parentElement!;
+      /* Measured against the stage, so it holds wherever the page is scrolled when it is computed */
       const target = () => {
-        if (!spot) return { x: 0, y: -innerHeight * 0.36, scale: 0.35 };
+        if (!spot) return { x: 0, y: -stage.offsetHeight * 0.36, scale: 0.35 };
         const b = spot.getBoundingClientRect();
-        return { x: b.left + b.width / 2 - innerWidth / 2, y: b.top + b.height / 2 - innerHeight / 2, scale: b.width / logo.offsetWidth };
+        const st = stage.getBoundingClientRect();
+        return { x: b.left - st.left + b.width / 2 - st.width / 2, y: b.top - st.top + b.height / 2 - st.height / 2, scale: b.width / logo.offsetWidth };
       };
       gsap
         .timeline({ scrollTrigger: { trigger: tf, start: "top top", end: "bottom bottom", scrub: 0.6, invalidateOnRefresh: true } })
         /* a sticker lands on the specimen sheet, and the carnival bursts out from behind it */
-        .fromTo(logo, { scale: 0, rotate: -28 }, { scale: 1, rotate: -6, duration: 0.07, ease: "back.out(2.2)" }, 0.03)
-        .fromTo("[data-burst]", { clipPath: "circle(0% at 50% 50%)" }, { clipPath: "circle(75% at 50% 50%)", duration: 0.14, stagger: 0.035, ease: "power2.in" }, 0.1)
-        .fromTo("[data-ff-layer]", { clipPath: "circle(0% at 50% 50%)" }, { clipPath: "circle(75% at 50% 50%)", duration: 0.14, ease: "power2.in" }, 0.22)
-        .to(logo, { x: () => target().x, y: () => target().y, scale: () => target().scale, rotate: 0, duration: 0.09, ease: "power3.inOut" }, 0.33)
-        .fromTo("[data-t2-bar]", { yPercent: -110 }, { yPercent: 0, duration: 0.05, ease: "back.out(1.6)" }, 0.37)
-        .from("[data-ff-in]", { y: 40, opacity: 0, stagger: 0.015, duration: 0.06 }, 0.36)
-        /* the party holds, then switches off like an old TV, and the System switches on */
-        .to("[data-ff-all]", { scaleY: 0.006, filter: "brightness(3)", duration: 0.07, ease: "power3.in" }, 0.62)
-        .to("[data-ff-all]", { scaleX: 0, duration: 0.04, ease: "power3.in" }, 0.69)
-        .fromTo("[data-t3-sys]", { scaleY: 0.02, scaleX: 0.3, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.05, ease: "power2.out" }, 0.75)
-        .to("[data-t3-sys]", { scaleY: 1, duration: 0.06, ease: "back.out(1.8)" }, 0.8)
-        .fromTo("[data-type]", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.09, ease: "steps(32)" }, 0.86)
-        .from("[data-sys-btn]", { y: 12, opacity: 0, stagger: 0.02, duration: 0.04 }, 0.95);
+        .fromTo(logo, { xPercent: -50, yPercent: -50, scale: 0, rotate: -28 }, { scale: 1, rotate: -6, duration: 0.08, ease: "back.out(2.2)" }, 0.02)
+        .fromTo("[data-burst]", { clipPath: "circle(0% at 50% 50%)" }, { clipPath: "circle(75% at 50% 50%)", duration: 0.14, stagger: 0.035, ease: "power2.in" }, 0.08)
+        .fromTo("[data-ff-layer]", { clipPath: "circle(0% at 50% 50%)" }, { clipPath: "circle(75% at 50% 50%)", duration: 0.14, ease: "power2.in" }, 0.2)
+        .to(logo, { x: () => target().x, y: () => target().y, scale: () => target().scale, rotate: 0, duration: 0.1, ease: "power3.inOut" }, 0.3)
+        .fromTo("[data-t2-bar]", { yPercent: -110 }, { yPercent: 0, duration: 0.05, ease: "back.out(1.6)" }, 0.34)
+        .from("[data-ff-in]", { y: 40, opacity: 0, stagger: 0.015, duration: 0.06 }, 0.32)
+        /* while the party holds, the scroll still moves it: the photo pushes in */
+        .fromTo("[data-ff-photo]", { scale: 1 }, { scale: 1.14, duration: 0.4, ease: "none" }, 0.2)
+        /* then it switches off like an old TV, and the System switches on */
+        .to("[data-ff-all]", { scaleY: 0.006, filter: "brightness(3)", duration: 0.07, ease: "power3.in" }, 0.56)
+        .to("[data-ff-all]", { scaleX: 0, duration: 0.04, ease: "power3.in" }, 0.63)
+        .fromTo("[data-t3-sys]", { scaleY: 0.02, scaleX: 0.3, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.05, ease: "power2.out" }, 0.68)
+        .to("[data-t3-sys]", { scaleY: 1, duration: 0.06, ease: "back.out(1.8)" }, 0.73)
+        .fromTo("[data-type]", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.1, ease: "steps(32)" }, 0.79)
+        .from("[data-sys-btn]", { y: 12, opacity: 0, stagger: 0.02, duration: 0.05 }, 0.9)
+        .to({}, { duration: 0.05 }, 0.95);
 
       gsap.from("[data-phone]", { y: 80, opacity: 0, duration: 1, stagger: 0.15, ease: "expo.out", scrollTrigger: { trigger: "[data-phone]", start: "top 85%" } });
       gsap.from("[data-fim-in]", { y: 30, opacity: 0, duration: 1, stagger: 0.1, ease: "expo.out", scrollTrigger: { trigger: "#fim", start: "top 55%" } });
     }, el);
+    /* Heights change once the display fonts arrive: measure again then */
+    document.fonts.ready.then(() => ScrollTrigger.refresh());
 
     return () => {
       off.forEach((f) => f());
@@ -203,7 +211,7 @@ export default function Universos({ fonts }: { fonts: string }) {
       </div>
 
       {/* ============================== 02 FEDERAL FOLIA, then the System */}
-      <section id="folia" data-tf className="relative h-[460vh]">
+      <section id="folia" data-tf className="relative h-[340vh]">
         <div data-specimen="ore" className="nv sticky top-0 grid h-svh place-items-center overflow-hidden bg-[#05070d]">
           <div className="nv-glow pointer-events-none absolute inset-0" />
 
@@ -218,7 +226,7 @@ export default function Universos({ fonts }: { fonts: string }) {
               <FoliaMarquee />
             </div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img data-t2-logo src="/u/folia/logo-folia.png" alt="Federal Folia" className="pointer-events-none absolute left-[calc(50%-min(35vw,220px))] top-[calc(50%-min(23.8vw,150px))] z-20 w-[min(70vw,440px)] drop-shadow-[6px_6px_0_#141414]" style={{ scale: 0 }} />
+            <img data-t2-logo src="/u/folia/logo-folia.png" alt="Federal Folia" className="pointer-events-none absolute left-1/2 top-1/2 z-20 w-[min(70vw,440px)] drop-shadow-[6px_6px_0_#141414]" style={{ transform: "scale(0)" }} />
           </div>
 
           <div data-t3-sys className="relative w-[min(30rem,calc(100vw-2.5rem))] opacity-0">

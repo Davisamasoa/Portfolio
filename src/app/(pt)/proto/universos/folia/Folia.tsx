@@ -69,7 +69,7 @@ export function FoliaHero() {
       <img data-ff-photo src="/u/folia/hero-poster.jpg" alt="" className="absolute inset-0 -z-20 h-full w-full object-cover" />
       <div className="absolute inset-0 -z-10 bg-gradient-to-b from-[#9030d8]/70 via-[#141414]/45 to-[#141414]/90" />
       <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col items-center justify-center px-4 pb-6 pt-20 text-center sm:px-6">
-        <span data-ff-spot aria-hidden className="mb-6 block aspect-[898/610] w-[clamp(110px,14vw,170px)]" />
+        <span data-ff-spot aria-hidden className="mb-6 block w-[clamp(110px,14vw,170px)]" style={{ aspectRatio: "898 / 610" }} />
         <p data-ff-in className="display-wide whitespace-nowrap rounded-full border-2 border-[#f2e9be]/80 px-4 py-2 text-[10px] text-[#f2e9be]/90 sm:text-xs">05 a 09 de fevereiro, Ouro Preto, Minas Gerais</p>
         <h2 data-ff-in className="display mt-6 max-w-5xl text-[clamp(2.6rem,8.6vw,7.5rem)] text-[#f2e9be] drop-shadow-[4px_4px_0_#141414]">
           Viva a melhor <span className="text-[#fabf0a]">experiência carnavalesca</span> da sua vida
