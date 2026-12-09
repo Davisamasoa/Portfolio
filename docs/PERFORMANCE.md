@@ -43,3 +43,10 @@ Ainda não medido: Lighthouse (precisa de build de produção e da ferramenta in
 - O fundo é desenhado numa textura de tela (escala 1, 0,85 ou 0,75) e composto com a lente dos até 4 portais mais próximos.
 - Poeira: 1400, 800 ou 400 partículas, desenhadas como pontos e como rastros.
 - Partículas sugadas pelos portais escalam com `extras` do nível.
+
+## Economias sem perda de qualidade
+
+- Portal com opacidade zero não é desenhado (antes passava pelo shader inteiro, invisível).
+- No shader do portal, o ruído caro só é calculado onde aparece: o tremor perto do contorno, o filamento perto da borda e o redemoinho até onde ainda passa de um degrau de cor de 8 bits. A borda vazia do plano é descartada.
+- Imagens dos portais decodificadas fora da thread principal (`ImageBitmapLoader`) e enviadas à GPU ao chegar, antes de o portal aparecer.
+- Estilos do DOM (rótulos dos portais, cor do espaço) só são escritos quando mudam.

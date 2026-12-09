@@ -110,7 +110,7 @@ vec3 backdrop(int i, vec2 p, float depth, float s) {
   }
   vec2 c = uv - 0.5;
   float r = length(c);
-  bool soft = uVariant == 0; // Sabbatai keeps its dreamy defocus; the others read sharp
+  bool soft = false; // every world reads sharp
   float ang = (soft ? 1.1 - 0.6 * uFocus : 0.75 - 0.45 * uFocus) * (1.0 - smoothstep(0.0, 0.75, r)) * sin(uTime * 0.23 + float(i) * 2.0);
   c = mat2(cos(ang), -sin(ang), sin(ang), cos(ang)) * c;
   uv = 0.5 + c * (1.0 + 0.04 * sin(uTime * 0.4));
@@ -157,6 +157,9 @@ vec4 figure(vec2 p, float depth, float s, vec2 shift) {
 vec3 gray(vec3 c) { return vec3(dot(c, vec3(0.299, 0.587, 0.114))); }
 
 void main() {
+  // The plane's outer border is always empty (see the edge fade at the end): skip it
+  vec2 e = abs(vPos) / uHalf;
+  if (max(e.x, e.y) > 0.985) discard;
   vec2 q = vPos / uR;
   float t = uTime;
   float rq = length(q);
@@ -165,8 +168,9 @@ void main() {
 
   // The outline, unstable: slow large swells and quick fine tremor along the rim
   float swell = fbm(dirv * 1.6 + vec2(t * 0.09, -t * 0.07)) - 0.5;
-  float tremor = fbm(dirv * 6.0 + q * 2.0 + vec2(t * 0.6, t * 0.45)) - 0.5;
   float d0 = shape(q);
+  // The fine tremor only moves the outline by about a hundredth: far from it, it shows nowhere
+  float tremor = abs(d0) < 0.45 ? fbm(dirv * 6.0 + q * 2.0 + vec2(t * 0.6, t * 0.45)) - 0.5 : 0.0;
   // Hard outlines (arch, hex, rectangle) soften toward a round tear: a phenomenon, not a frame
   if (uShape == 1 || uShape == 3 || uShape == 4) d0 = mix(d0, rq - 0.97, 0.4);
   float d = d0 + swell * uEdge + tremor * uEdge * 0.3;
@@ -216,7 +220,8 @@ void main() {
   }
 
   // The filament: a thin line of bent light along the rim, flickering and broken in places
-  float flick = fbm(dirv * 4.0 + vec2(t * 0.8, -t * 0.55));
+  // The filament lives within a few hundredths of the rim: its noise is only needed there
+  float flick = abs(d) < 0.22 ? fbm(dirv * 4.0 + vec2(t * 0.8, -t * 0.55)) : 0.0;
   float lit = smoothstep(0.42, 0.78, flick);
   // Bent light in the project's own colour, white only at its hottest
   vec3 hot = mix(uColor, vec3(1.0, 0.97, 0.93), 0.3);
@@ -226,14 +231,13 @@ void main() {
   // The vortex: faint matter winding into the tear, only outside it
   float out_ = max(d, 0.0);
   float s = ang + log(rq + 0.15) * uTwist - t * uSpin * (1.0 + uHover * 0.6);
-  float wisp = fbm(vec2(cos(s), sin(s)) * 1.8 + vec2(rq * 1.6, t * 0.03));
-  wisp = smoothstep(0.35, 0.95, wisp);
   float fall = exp(-out_ * 2.6) * (1.0 - inside);
+  // Past where it has fallen below one step of 8-bit colour, the vortex isn't computed
+  float wisp = fall > 0.006 ? smoothstep(0.35, 0.95, fbm(vec2(cos(s), sin(s)) * 1.8 + vec2(rq * 1.6, t * 0.03))) : 0.0;
   light += uColor * wisp * wisp * fall * 0.75 * uIntensity;
   light += hot * exp(-out_ * 10.0) * (1.0 - inside) * 0.18 * uIntensity;
 
   // Nothing reaches the edge of the plane
-  vec2 e = abs(vPos) / uHalf;
   light *= 1.0 - smoothstep(0.7, 0.98, max(e.x, e.y));
   light *= 1.0 - uNear * 0.7;
 

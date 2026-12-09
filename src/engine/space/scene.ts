@@ -215,6 +215,8 @@ export function createSpace(o: SpaceOptions): SpaceController {
   const tintS = tint.clone();
   let tintA = 0;
   let tintAS = 0;
+  let lastTint = "";
+  let lastTintA = "";
   const colors = o.portals.map(({ config }) => new THREE.Color(config.color).multiplyScalar((config.intensity ?? 0.7) * 0.11));
   // Images are decoded off the main thread and sent to the GPU as soon as they arrive,
   // while the portal is still far: decoding or uploading on first sight stalls a frame
@@ -247,6 +249,7 @@ export function createSpace(o: SpaceOptions): SpaceController {
   let roll = 0;
   const lensK = o.portals.map(({ config }) => 0.55 + (config.intensity ?? 0.7) * 0.5);
   const lensW = o.portals.map(() => 0);
+  const labelState = o.portals.map(() => ({ tf: "", op: "", ready: false, vis: true }));
   const ahead4: number[] = [];
   const lensOn: { i: number; s: { x: number; y: number; r: number }; d: number; opacity: number; w: number }[] = [];
   const litK = o.portals.map(() => 0);
@@ -392,8 +395,6 @@ export function createSpace(o: SpaceOptions): SpaceController {
       const p = portals[i];
       const d = p.group.position.distanceTo(pos);
       const ahead = rel.subVectors(p.group.position, pos).dot(fwd);
-      const visible = (d < 150 + far || (litK[i] > 0.01 && d < 280)) && ahead > -3;
-      p.group.visible = visible;
       if (d < 170 || i <= seg + 2) p.load(loader);
       const pn = i === di ? near : 0;
       // Lit from outside: these portals reach further and glow, the others step back
@@ -401,6 +402,9 @@ export function createSpace(o: SpaceOptions): SpaceController {
       litK[i] += (lit - litK[i]) * Math.min(1, dt * 5);
       const reach = Math.max(0, litK[i]);
       const opacity = Math.min(1, Math.max(0, (130 + far + reach * 140 - d) / 50)) * (1 - Math.max(0, -litK[i]) * 0.7);
+      // Not drawn at all while fully faded: the portal shader is the costliest thing on screen
+      const visible = (d < 150 + far || (litK[i] > 0.01 && d < 280)) && ahead > -3 && opacity > 0.002;
+      p.group.visible = visible;
       if (visible) p.update(camera, time, { near: pn, hover: Math.max(frame.hover === i ? 1 : 0, reach), opacity, live: d < 55 || i === seg, focus: Math.min(1, Math.max(0, (60 - d) / 44)) });
 
       // Lensing: wanted while in front of the camera, fading out as the portal slips past
@@ -420,10 +424,18 @@ export function createSpace(o: SpaceOptions): SpaceController {
         const show = visible && focus && tmp.z < 1 && d > 4 && near < 0.25 ? Math.min(1, Math.max(0, (40 - d) / 14)) : 0;
         // Kept clear of the floating nav at the bottom
         const ly = Math.min((-tmp.y * 0.5 + 0.5) * h, h - 150);
-        label.style.transform = `translate3d(${((tmp.x * 0.5 + 0.5) * w).toFixed(1)}px, ${ly.toFixed(1)}px, 0) translate(-50%, 0)`;
-        label.style.opacity = show.toFixed(3);
-        label.toggleAttribute("data-ready", i === seg && Math.abs(u - APPROACH) < 0.15 && di < 0);
-        label.style.visibility = show > 0.02 ? "visible" : "hidden";
+        // Written only when they change: style writes every frame cost layout on slow phones
+        const vis = show > 0.02;
+        const prev = labelState[i];
+        if (vis) {
+          const tf = `translate3d(${((tmp.x * 0.5 + 0.5) * w).toFixed(1)}px, ${ly.toFixed(1)}px, 0) translate(-50%, 0)`;
+          if (tf !== prev.tf) label.style.transform = prev.tf = tf;
+        }
+        const op = show.toFixed(2);
+        if (op !== prev.op) label.style.opacity = prev.op = op;
+        const ready = i === seg && Math.abs(u - APPROACH) < 0.15 && di < 0;
+        if (ready !== prev.ready) label.toggleAttribute("data-ready", (prev.ready = ready));
+        if (vis !== prev.vis) label.style.visibility = (prev.vis = vis) ? "visible" : "hidden";
       }
     }
     // The nearest four take the slots; the next one fades in as it moves up (see `rank`)
@@ -470,8 +482,10 @@ export function createSpace(o: SpaceOptions): SpaceController {
     } else tintA = 0;
     tintS.lerp(tint, 1 - Math.exp(-dt * 4));
     tintAS += (tintA - tintAS) * (1 - Math.exp(-dt * 4));
-    o.stage.style.setProperty("--tint", `${Math.round(tintS.x)}, ${Math.round(tintS.y)}, ${Math.round(tintS.z)}`);
-    o.stage.style.setProperty("--tint-a", tintAS.toFixed(3));
+    const tintStr = `${Math.round(tintS.x)}, ${Math.round(tintS.y)}, ${Math.round(tintS.z)}`;
+    const tintAStr = tintAS.toFixed(2);
+    if (tintStr !== lastTint) o.stage.style.setProperty("--tint", (lastTint = tintStr));
+    if (tintAStr !== lastTintA) o.stage.style.setProperty("--tint-a", (lastTintA = tintAStr));
 
     renderer.setRenderTarget(bgRT);
     renderer.clear();
