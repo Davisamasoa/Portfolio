@@ -171,7 +171,7 @@ void main() {
   float inside = 1.0 - smoothstep(-aa, aa, d);
 
   vec3 col = vec3(0.0);
-  vec3 hot0 = mix(uColor, vec3(1.0, 0.97, 0.93), 0.8);
+  vec3 hot0 = mix(uColor, vec3(1.0, 0.97, 0.93), 0.3);
   if (inside > 0.0) {
     if (uVariant == 0) { // particles: a dark chamber where the specimen floats
       col = gray(backdrops(vPos, 1.4 * uR, 1.25)) * 0.16;
@@ -183,17 +183,19 @@ void main() {
       vec3 img = backdrops(vPos, dep * uR, 1.15);
       float l = dot(img, vec3(0.299, 0.587, 0.114));
       vec3 tone = mix(vec3(0.012), mix(uColor, vec3(1.0), 0.5), smoothstep(0.06, 0.92, l));
-      col = mix(tone, img, 0.22) * 0.62;
+      // Real colours, pushed vivid; the duotone only steadies the darks
+      vec3 vivid = clamp(mix(vec3(l), img, 1.45), 0.0, 1.0);
+      col = mix(tone, vivid, 0.82) * 1.05;
       if (uVariant == 1) { // poster: a few lights of the party drifting out of focus
         for (int k = 0; k < 5; k++) {
           float fk = float(k);
           vec2 c = vec2(sin(t * (0.11 + fk * 0.013) + fk * 2.4), cos(t * (0.09 + fk * 0.017) + fk * 1.3)) * 0.7;
-          col += (mod(fk, 2.0) < 1.0 ? uColor : uColor2) * smoothstep(0.22, 0.12, length(q - c)) * 0.08;
+          col += (mod(fk, 2.0) < 1.0 ? uColor : uColor2) * smoothstep(0.22, 0.12, length(q - c)) * 0.18;
         }
       } else if (uVariant == 2 || uVariant == 5) { // rift, organic: a figure standing in it
         vec4 fg = uVariant == 2 ? figure(vPos, 0.45 * uR, 0.46, vec2(0.0, -0.08)) : figure(vPos, 0.35 * uR, 0.52, vec2(0.0, 0.0));
         float fl = dot(fg.rgb, vec3(0.299, 0.587, 0.114));
-        vec3 ft = mix(mix(vec3(0.02), mix(uColor, vec3(1.0), 0.6), fl), fg.rgb, 0.45);
+        vec3 ft = mix(mix(vec3(0.02), mix(uColor, vec3(1.0), 0.6), fl), fg.rgb, 0.9);
         // Faded out toward its own edges, so the picture never shows as a box
         float fm = smoothstep(0.72, 0.3, length((q - vec2(0.0, -0.06)) * vec2(1.25, 0.95)));
         col = mix(col, ft, fg.a * 0.92 * fm);
@@ -212,8 +214,8 @@ void main() {
   // The filament: a thin line of bent light along the rim, flickering and broken in places
   float flick = fbm(dirv * 4.0 + vec2(t * 0.8, -t * 0.55));
   float lit = smoothstep(0.42, 0.78, flick);
-  // Bent light reads white: the portal's colour only tints it
-  vec3 hot = mix(uColor, vec3(1.0, 0.97, 0.93), 0.8);
+  // Bent light in the project's own colour, white only at its hottest
+  vec3 hot = mix(uColor, vec3(1.0, 0.97, 0.93), 0.3);
   float fil = exp(-abs(d) * (52.0 - uHover * 16.0)) * (0.12 + 1.0 * lit);
   vec3 light = hot * fil * uIntensity * (0.85 + uHover * 0.5);
 
@@ -223,7 +225,7 @@ void main() {
   float wisp = fbm(vec2(cos(s), sin(s)) * 1.8 + vec2(rq * 1.6, t * 0.03));
   wisp = smoothstep(0.35, 0.95, wisp);
   float fall = exp(-out_ * 2.6) * (1.0 - inside);
-  light += mix(uColor, hot, 0.6) * wisp * wisp * fall * 0.55 * uIntensity;
+  light += uColor * wisp * wisp * fall * 0.75 * uIntensity;
   light += hot * exp(-out_ * 10.0) * (1.0 - inside) * 0.18 * uIntensity;
 
   // Nothing reaches the edge of the plane

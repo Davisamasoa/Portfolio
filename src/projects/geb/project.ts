@@ -13,5 +13,5 @@ export const gebProject = {
   ],
   assets: { cover: "/work/geb.jpg" },
   theme: { background: "#d6d0c4", foreground: "#1b1916", accent: "#d9531e", muted: "#5d574e", colorScheme: "light" },
-  portal: { variant: "lattice", shape: "circle", color: "#d9531e", color2: "#d6d0c4", layers: ["/work/geb.jpg"], intensity: 0.6 },
+  portal: { variant: "lattice", shape: "circle", color: "#d9531e", color2: "#d6d0c4", layers: ["/work/geb.jpg"], intensity: 0.8 },
 } satisfies ProjectDefinition;

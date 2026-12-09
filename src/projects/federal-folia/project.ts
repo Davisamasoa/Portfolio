@@ -28,7 +28,7 @@ export const federalFoliaProject = {
     color: "#c13cff",
     color2: "#fabf0a",
     layers: ["/u/folia/festa-ouro-loco.webp", "/u/folia/festa-neon-white-party.webp", "/u/folia/festa-baile-da-igrejinha.webp"],
-    intensity: 0.6,
+    intensity: 1.1,
   },
   universe: { component: "federal-folia" },
 } satisfies ProjectDefinition;
