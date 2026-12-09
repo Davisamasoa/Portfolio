@@ -110,16 +110,19 @@ vec3 backdrop(int i, vec2 p, float depth, float s) {
   }
   vec2 c = uv - 0.5;
   float r = length(c);
-  float ang = (1.1 - 0.6 * uFocus) * (1.0 - smoothstep(0.0, 0.75, r)) * sin(uTime * 0.23 + float(i) * 2.0);
+  bool soft = uVariant == 0; // Sabbatai keeps its dreamy defocus; the others read sharp
+  float ang = (soft ? 1.1 - 0.6 * uFocus : 0.75 - 0.45 * uFocus) * (1.0 - smoothstep(0.0, 0.75, r)) * sin(uTime * 0.23 + float(i) * 2.0);
   c = mat2(cos(ang), -sin(ang), sin(ang), cos(ang)) * c;
   uv = 0.5 + c * (1.0 + 0.04 * sin(uTime * 0.4));
-  float rad = mix(0.022, 0.006, uFocus) * (0.45 + 1.8 * r);
-  vec3 col = bTex(src, uv) * 0.2;
+  float rad = soft ? mix(0.022, 0.006, uFocus) * (0.45 + 1.8 * r) : mix(0.004, 0.0015, uFocus) * (0.6 + 1.6 * r);
+  vec3 centre = bTex(src, uv);
+  vec3 ring = vec3(0.0);
   for (int k = 0; k < 8; k++) {
     float an = float(k) * 0.785398 + uTime * 0.15;
-    col += bTex(src, uv + vec2(cos(an), sin(an)) * rad) * 0.1;
+    ring += bTex(src, uv + vec2(cos(an), sin(an)) * rad) * 0.125;
   }
-  return col;
+  // Soft worlds are the blur; the rest are sharpened by it (an unsharp mask)
+  return soft ? centre * 0.2 + ring * 0.8 : clamp(centre + (centre - ring) * 0.9, 0.0, 1.0);
 }
 
 // The backdrops in turn, each dissolving into the next through a noise mask
@@ -183,9 +186,10 @@ void main() {
       vec3 img = backdrops(vPos, dep * uR, 1.15);
       float l = dot(img, vec3(0.299, 0.587, 0.114));
       vec3 tone = mix(vec3(0.012), mix(uColor, vec3(1.0), 0.5), smoothstep(0.06, 0.92, l));
-      // Real colours, pushed vivid; the duotone only steadies the darks
-      vec3 vivid = clamp(mix(vec3(l), img, 1.45), 0.0, 1.0);
-      col = mix(tone, vivid, 0.82) * 1.05;
+      // Real colours, pushed vivid and contrasty; the duotone only steadies the darks
+      vec3 vivid = clamp(mix(vec3(l), img, 1.7), 0.0, 1.0);
+      vivid = vivid * vivid * (3.0 - 2.0 * vivid) * 0.35 + vivid * 0.65;
+      col = mix(tone, vivid, 0.93) * 1.14;
       if (uVariant == 1) { // poster: a few lights of the party drifting out of focus
         for (int k = 0; k < 5; k++) {
           float fk = float(k);
@@ -202,11 +206,11 @@ void main() {
       } else if (uVariant == 3) { // lattice: measured by a passing scan
         col += mix(uColor, vec3(1.0), 0.4) * exp(-pow((fract(q.y * 0.5 - t * 0.1) - 0.5) * 30.0, 2.0)) * 0.12;
       }
-      col += (hash(vPos * 120.0 + floor(t * 14.0)) - 0.5) * 0.035; // film grain
+      col += (hash(vPos * 120.0 + floor(t * 14.0)) - 0.5) * 0.018; // film grain
     }
     // The throat: the view falls away into the dark toward the rim, tinted by the portal
-    float depthIn = smoothstep(0.0, 0.5, -d);
-    col = mix(vec3(0.004), col, depthIn * depthIn) * mix(0.62, 1.0, uFocus);
+    float depthIn = smoothstep(0.0, uVariant == 0 ? 0.5 : 0.34, -d);
+    col = mix(vec3(0.004), col, depthIn * depthIn) * mix(uVariant == 0 ? 0.62 : 0.82, 1.0, uFocus);
     // Light from the rim reflecting a little way into the opening
     col += hot0 * exp(d * 9.0) * 0.2;
   }

@@ -401,7 +401,7 @@ export function createSpace(o: SpaceOptions): SpaceController {
       litK[i] += (lit - litK[i]) * Math.min(1, dt * 5);
       const reach = Math.max(0, litK[i]);
       const opacity = Math.min(1, Math.max(0, (130 + far + reach * 140 - d) / 50)) * (1 - Math.max(0, -litK[i]) * 0.7);
-      if (visible) p.update(camera, time, { near: pn, hover: Math.max(frame.hover === i ? 1 : 0, reach), opacity, live: d < 55 || i === seg, focus: Math.min(1, Math.max(0, (34 - d) / 26)) });
+      if (visible) p.update(camera, time, { near: pn, hover: Math.max(frame.hover === i ? 1 : 0, reach), opacity, live: d < 55 || i === seg, focus: Math.min(1, Math.max(0, (60 - d) / 44)) });
 
       // Lensing: wanted while in front of the camera, fading out as the portal slips past
       // (a hard cut-off there made the bent space snap back in one frame)
