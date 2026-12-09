@@ -5,7 +5,7 @@
  */
 import * as THREE from "three";
 import type { PortalConfig, PortalPlacement } from "../../core/types";
-import { APPROACH, arcLift, arcPose, diveTarget, sectionProgress, segmentAt, stations, viewAt, type CameraPose, type Journey, type Vec3 } from "../path";
+import { APPROACH, arcLift, arcPose, diveTarget, sectionProgress, segmentAt, viewAt, type CameraPose, type Journey, type Vec3 } from "../path";
 import { createPortal, type PortalHandle } from "../portals/factory";
 import { makeConstellation, type ConstellationItem } from "./constellation";
 import { makeSun } from "./sun";
@@ -202,31 +202,15 @@ export function createSpace(o: SpaceOptions): SpaceController {
   const constellation = o.constellation?.length ? makeConstellation(o.constellation, portals.map((p) => p.group.position), dpr) : null;
   if (constellation) scene.add(constellation.group);
   const aboutT = sectionProgress(o.journey, "sobre");
-  // The sun is in every place but inside a portal. It hangs high to the right of each
-  // station's view and drifts across the sky between them, so it reads as one sun
+  // The sun is in every place but inside a portal. It keeps to the upper right of the view
+  // and follows the camera's turns with a lag, so it drifts across the sky instead of
+  // vanishing behind the viewer during a flight
   const sun = makeSun();
   bgScene.add(sun.mesh);
-  const sunFrom = (pose: CameraPose, side: number, lift: number) => {
-    const f = new THREE.Vector3(...pose.target).sub(new THREE.Vector3(...pose.position)).normalize();
-    const rt = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize();
-    const up = new THREE.Vector3().crossVectors(rt, f);
-    return f.addScaledVector(rt, side).addScaledVector(up, lift).normalize();
-  };
-  const st = stations(o.journey);
-  const sunStops = [
-    { t: 0, dir: sunFrom(viewAt(o.journey, 0), 0.5, 0.3) },
-    { t: o.journey.length, dir: sunFrom(viewAt(o.journey, 0), 0.5, 0.3) },
-    { t: aboutT, dir: sunFrom(st.about, 0.56, 0.24) },
-    { t: sectionProgress(o.journey, "contato"), dir: sunFrom(st.contact, 0.5, 0.3) },
-  ];
-  const sunDir = new THREE.Vector3();
-  const sunAt = (t: number) => {
-    let i = 0;
-    while (i < sunStops.length - 2 && t > sunStops[i + 1].t) i++;
-    const a = sunStops[i], b = sunStops[i + 1];
-    const k = smoothK(Math.min(1, Math.max(0, (t - a.t) / Math.max(0.001, b.t - a.t))));
-    return sunDir.copy(a.dir).lerp(b.dir, k).normalize();
-  };
+  const sunGoal = new THREE.Vector3();
+  const sunSmooth = new THREE.Vector3();
+  let sunFade = 1;
+  const sunOffset = new THREE.Vector3(0.56, 0.26, -1).normalize();
   const colors = o.portals.map(({ config }) => new THREE.Color(config.color).multiplyScalar((config.intensity ?? 0.7) * 0.11));
   const loader = new THREE.TextureLoader();
 
@@ -246,7 +230,7 @@ export function createSpace(o: SpaceOptions): SpaceController {
   const lensK = o.portals.map(({ config }) => 0.55 + (config.intensity ?? 0.7) * 0.5);
   const litK = o.portals.map(() => 0);
   // A direct flight to a far place (a station), outside the scroll: see travelTo
-  let jump: { k: number; dur: number; from: CameraPose; to: number; done: () => void } | null = null;
+  let jump: { k: number; dur: number; from: CameraPose; fromT: number; to: number; done: () => void } | null = null;
   const lookAt = new THREE.Vector3(0, 0, -10);
   const fwd = new THREE.Vector3();
   const rel = new THREE.Vector3();
@@ -312,11 +296,15 @@ export function createSpace(o: SpaceOptions): SpaceController {
     const near = di >= 0 ? frame.dive : 0;
 
     let pose = viewAt(o.journey, t);
+    // Where the eye is along the journey: during a jump it travels with the camera, so
+    // what hangs off it (the sun, the constellation) moves on the flight, never cuts
+    let vt = t;
     if (jump) {
       jump.k = Math.min(1, jump.k + dt / jump.dur);
       const e = jump.k < 0.5 ? 4 * jump.k ** 3 : 1 - (-2 * jump.k + 2) ** 3 / 2;
       const dest = viewAt(o.journey, jump.to);
       pose = arcPose(jump.from, dest, e, arcLift(jump.from.position, dest.position));
+      vt = jump.fromT + (jump.to - jump.fromT) * e;
       if (jump.k >= 1) {
         const done = jump.done;
         jump = null;
@@ -368,9 +356,15 @@ export function createSpace(o: SpaceOptions): SpaceController {
     const labels = o.labels();
     fwd.set(0, 0, -1).applyQuaternion(camera.quaternion);
     // The constellation shows only around the about station, and not on tall (phone) screens
-    const aboutK = Math.max(0, 1 - Math.abs(frame.t - aboutT) / 0.6) ** 2;
+    const aboutK = Math.max(0, 1 - Math.abs(vt - aboutT) / 0.6) ** 2;
     constellation?.update(time, dt, frame.litTech, camera.aspect < 0.8 ? 0 : aboutK);
-    sun.update(camera, sunAt(frame.t), time, 1 - near);
+    // A jump between sections fades the sun out, moves it while unseen, and fades it back
+    // in at the arrival; ordinary turns swing it gently across the sky
+    sunFade += ((jump ? 0 : 1) - sunFade) * (1 - Math.exp(-dt * (jump ? 6 : 2.2)));
+    sunGoal.copy(sunOffset).applyQuaternion(camera.quaternion);
+    if (sunSmooth.lengthSq() < 0.5 || sunFade < 0.05) sunSmooth.copy(sunGoal);
+    else sunSmooth.lerp(sunGoal, 1 - Math.exp(-dt * 5)).normalize();
+    sun.update(camera, sunSmooth, time, (1 - near) * sunFade);
     // Past the last portal (about, contact) the whole line of them stays in sight
     const far = Math.min(1, Math.max(0, frame.t - portals.length + 0.5)) * 110;
     for (let i = 0; i < portals.length; i++) {
@@ -496,6 +490,7 @@ export function createSpace(o: SpaceOptions): SpaceController {
         k: 0,
         dur: o.reducedMotion ? 0.01 : dur,
         from: { position: [pos.x, pos.y, pos.z] as Vec3, target: [lookAt.x, lookAt.y, lookAt.z] as Vec3 },
+        fromT: jump ? jump.fromT + (jump.to - jump.fromT) * jump.k : frame.t,
         to,
         done,
       };
