@@ -253,7 +253,9 @@ html:has(.dim) { background: #03040a; }
   color: var(--u-fg);
   will-change: clip-path;
 }
-.dim-universe-scroll { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; outline: none; }
+.dim-universe-scroll { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: none; outline: none; }
+/* While the universe is still loading it is one screen tall: no scrolling, or the runway behind it would show the space */
+.dim-universe-scroll:has(.dim-universe-loading) { overflow-y: hidden; }
 .dim-universe-scroll > main { min-height: 100svh; background: var(--u-bg); }
 .dim-universe-loading { min-height: 100svh; background: center / cover no-repeat; filter: saturate(0.9); }
 /* Empty and transparent: scrolling it uncovers the space behind the universe */

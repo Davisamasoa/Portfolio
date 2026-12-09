@@ -57,12 +57,12 @@
   .sbu-frame-open { grid-column: 1 / -1; grid-row: 2; align-self: center; justify-self: center; width: min(100%, 52svh); }
   .sbu-name { font-size: clamp(4rem, 24vw, 8rem); }
   .sbu-line { grid-column: 1 / -1; grid-row: 4; margin: 18px 0 0; }
-  .sbu-chapter { min-height: 0; gap: 0; padding: 48px var(--g) 56px; align-items: start; }
-  .sbu-chapter .sbu-frame, .sbu-chapter[data-side="r"] .sbu-frame { grid-column: 1 / -1; grid-row: 1; width: min(88%, 46svh); }
+  .sbu-chapter { min-height: 0; gap: 0; padding: 28px var(--g) 40px; align-items: start; }
+  .sbu-chapter .sbu-frame, .sbu-chapter[data-side="r"] .sbu-frame { grid-column: 1 / -1; grid-row: 1; width: min(70%, 36svh); }
   .sbu-chapter .sbu-text, .sbu-chapter[data-side="r"] .sbu-text { grid-column: 1 / -1; grid-row: 2; margin-top: 8px; }
-  .sbu-commodity { margin: 10px 0 18px; font-size: clamp(3.2rem, 17vw, 5rem); }
+  .sbu-commodity { margin: 8px 0 14px; font-size: clamp(3.2rem, 17vw, 5rem); }
   .sbu-body, .sbu-list li { font-size: 16px; }
-  .sbu-table { padding: 56px var(--g) 120px; }
+  .sbu-table { padding: 40px var(--g) 110px; }
   .sbu-cells { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 20px 0 32px; }
   .sbu-cells li { padding: 10px; }
   .sbu-cell-sym { font-size: 2rem; }
