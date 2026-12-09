@@ -207,10 +207,8 @@ export function createSpace(o: SpaceOptions): SpaceController {
   // vanishing behind the viewer during a flight
   const sun = makeSun();
   bgScene.add(sun.mesh);
-  const sunGoal = new THREE.Vector3();
   const sunSmooth = new THREE.Vector3();
   let sunFade = 1;
-  const sunOffset = new THREE.Vector3(0.56, 0.26, -1).normalize();
   const colors = o.portals.map(({ config }) => new THREE.Color(config.color).multiplyScalar((config.intensity ?? 0.7) * 0.11));
   const loader = new THREE.TextureLoader();
 
@@ -360,12 +358,12 @@ export function createSpace(o: SpaceOptions): SpaceController {
     constellation?.update(time, dt, frame.litTech, camera.aspect < 0.8 ? 0 : aboutK);
     // A jump between sections fades the sun out, moves it while unseen, and fades it back in
     sunFade += ((jump ? 0 : 1) - sunFade) * (1 - Math.exp(-dt * (jump ? 6 : 2.2)));
-    // Taken from the view without its bank, and followed slowly: while scrolling the sun
-    // drifts with the turns like something far away, never jerks along with the camera
-    sunGoal.copy(sunOffset).applyQuaternion(quat);
-    if (sunSmooth.lengthSq() < 0.5 || sunFade < 0.05) sunSmooth.copy(sunGoal);
-    else sunSmooth.lerp(sunGoal, 1 - Math.exp(-dt * 0.7)).normalize();
-    sun.update(camera, sunSmooth, time, (1 - near) * sunFade);
+    // Pinned to the view: the sun is so far away that it holds its place in the sky while
+    // the camera flies past the portals (any lag reads as a jerk when the camera turns)
+    // Set in screen terms, so the zoom that comes with speed doesn't slide it either
+    const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    sunSmooth.set(0.74 * tv * camera.aspect, 0.6 * tv, -1).normalize().applyQuaternion(camera.quaternion);
+    sun.update(camera, sunSmooth, time, (1 - near) * sunFade, tv / Math.tan(THREE.MathUtils.degToRad(24)));
     // Past the last portal (about, contact) the whole line of them stays in sight
     const far = Math.min(1, Math.max(0, frame.t - portals.length + 0.5)) * 110;
     for (let i = 0; i < portals.length; i++) {

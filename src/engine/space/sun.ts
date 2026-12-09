@@ -52,12 +52,12 @@ export function makeSun() {
   return {
     mesh,
     /** `dir` is a fixed world direction: the sun is infinitely far, so it never parallaxes. */
-    update(camera: THREE.Camera, dir: THREE.Vector3, time: number, fade: number) {
+    update(camera: THREE.Camera, dir: THREE.Vector3, time: number, fade: number, zoom = 1) {
       mesh.visible = fade > 0.002;
       if (!mesh.visible) return;
       mesh.position.copy(camera.position).addScaledVector(dir, DIST);
       mesh.quaternion.copy(camera.quaternion);
-      mesh.scale.setScalar(SIZE);
+      mesh.scale.setScalar(SIZE * zoom);
       mat.uniforms.uTime.value = time;
       mat.uniforms.uFade.value = fade;
     },
