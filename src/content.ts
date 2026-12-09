@@ -68,7 +68,7 @@ const pt = {
     switchAria: "Read in English",
     skip: "Pular para o conteúdo",
   },
-  chapters: ["Introdução", "Entre a lógica e a arte", "Trabalhos", "Lab", "E agora?"],
+  chapters: ["Introdução", "Quem tá por trás", "Trabalhos", "Lab", "E agora?"],
   hero: {
     role: "Desenvolvedor criativo",
     location: "Ouro Preto, MG",
@@ -78,7 +78,7 @@ const pt = {
     scroll: "Role",
   },
   manifest: {
-    title: "Entre a lógica e a arte",
+    title: "Quem tá por trás",
     lines: [
       "Em Ouro Preto, o ouro saía da terra coberto de óxido de ferro.",
       "Parecia pedra preta. Só lapidado mostrava o que era.",
@@ -296,7 +296,7 @@ const en: Dictionary = {
     switchAria: "Ler em português",
     skip: "Skip to content",
   },
-  chapters: ["Introduction", "Between logic and art", "Work", "Lab", "What's next?"],
+  chapters: ["Introduction", "Behind the work", "Work", "Lab", "What's next?"],
   hero: {
     role: "Creative developer",
     location: "Ouro Preto, Brazil",
@@ -306,7 +306,7 @@ const en: Dictionary = {
     scroll: "Scroll",
   },
   manifest: {
-    title: "Between logic and art",
+    title: "Behind the work",
     lines: [
       "In Ouro Preto, gold came out of the ground coated in iron oxide.",
       "It looked like black stone. Only polishing showed what it was.",
