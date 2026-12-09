@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { geist } from "@/app/fonts";
+import { geist, geistMono } from "@/app/fonts";
 import { dictionaries, type Locale } from "@/content";
 import "@/app/globals.css";
 
@@ -28,7 +28,7 @@ export function buildMetadata(locale: Locale): Metadata {
 
 export function RootLayout({ locale, children }: { locale: Locale; children: React.ReactNode }) {
   return (
-    <html lang={dictionaries[locale].htmlLang} className={geist.variable}>
+    <html lang={dictionaries[locale].htmlLang} className={`${geist.variable} ${geistMono.variable}`}>
       <body>{children}</body>
     </html>
   );

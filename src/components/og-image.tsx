@@ -15,17 +15,16 @@ export function renderOgImage(locale: Locale) {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: 80,
-          background: "#0e0e0f",
-          backgroundImage: "radial-gradient(ellipse 80% 60% at 50% 0%, rgba(201,180,138,0.14), transparent 70%)",
-          color: "#f1efea",
+          background: "#0b0a09",
+          color: "#ece6da",
         }}
       >
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 26, color: "#a3a09a" }}>
-          <span style={{ color: "#f1efea" }}>{profile.name}</span>
-          <span>{t.hero.eyebrow}</span>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 26, color: "#8d867b" }}>
+          <span style={{ color: "#ece6da" }}>{profile.name}</span>
+          <span>{t.hero.role}</span>
         </div>
-        <div style={{ fontSize: 72, fontWeight: 600, lineHeight: 1.05, letterSpacing: -2.5, maxWidth: 980 }}>{t.hero.title}</div>
-        <div style={{ display: "flex", borderTop: "1px solid #29282a", paddingTop: 24, fontSize: 24, color: "#c9b48a" }}>
+        <div style={{ fontSize: 72, fontWeight: 600, lineHeight: 1.05, letterSpacing: -2.5, maxWidth: 980 }}>{t.hero.statement}</div>
+        <div style={{ display: "flex", paddingTop: 24, fontSize: 24, color: "#c9a25a" }}>
           {profile.email}
         </div>
       </div>

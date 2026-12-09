@@ -1,46 +1,41 @@
 @import "tailwindcss";
 
 @theme {
-  --color-bg: #0e0e0f;
-  --color-surface: #151516;
-  --color-raised: #1c1c1e;
-  --color-line: #29282a;
-  --color-fg: #f1efea;
-  --color-muted: #b4b1ab;
-  --color-subtle: #87837c;
-  --color-accent: #c9b48a;
-
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
-
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --ease-snappy: cubic-bezier(0.23, 1, 0.32, 1);
+}
 
-  --animate-rise: rise 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
-
-  @keyframes rise {
-    from {
-      opacity: 0;
-      transform: translateY(12px);
-    }
-  }
+/*
+ * Atmosphere. The page starts as dark stone; each chapter sets these four
+ * values and the stage fades between them (src/components/experience/stage.tsx).
+ */
+@property --bg {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0b0a09;
 }
 
 @layer base {
   :root {
-    --lamp-room:
-      radial-gradient(ellipse 50% 45% at 16% -8%, rgb(255 184 112 / 0.2), transparent 70%),
-      radial-gradient(ellipse 85% 75% at 14% -12%, rgb(255 160 84 / 0.09), transparent 75%),
-      radial-gradient(ellipse 120% 105% at 14% 0%, transparent 50%, rgb(0 0 0 / 0.45) 100%);
+    --bg: #0b0a09;
+    --fg: #ece6da;
+    --accent: #c9a25a;
+    --muted: #8d867b;
+    color-scheme: dark;
   }
 
   html {
-    scroll-behavior: smooth;
-    scroll-padding-top: 5rem;
-    color-scheme: dark;
-    scrollbar-color: var(--color-line) var(--color-bg);
+    background-color: var(--bg);
+    scrollbar-width: thin;
+    scrollbar-color: #3a352f transparent;
   }
 
   body {
-    @apply bg-bg font-sans text-fg antialiased;
+    @apply font-sans antialiased;
+    color: var(--fg);
+    font-variation-settings: "wght" 380;
+    text-rendering: optimizeLegibility;
   }
 
   p,
@@ -49,71 +44,139 @@
     text-wrap: pretty;
   }
 
+  h1,
+  h2,
+  h3 {
+    font-weight: normal;
+    text-wrap: balance;
+  }
+
   ::selection {
-    @apply bg-accent/25 text-fg;
+    background: #c9a25a;
+    color: #0b0a09;
   }
 
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-accent;
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
   }
 }
 
-@utility container-page {
-  @apply mx-auto w-full max-w-[1200px] px-5 md:px-8;
+/* With JavaScript, chapters let the page colour show through so it can fade. */
+.js-stage .chapter {
+  background-color: transparent !important;
 }
 
-/* Pressable controls: quick colour change, subtle scale on press. */
+/* Lenis */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
+@utility mono {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  letter-spacing: 0.01em;
+  font-variation-settings: normal;
+}
+
+.hero-name {
+  font-size: clamp(4.6rem, 15.2vw, 26rem);
+}
+.hero-letter {
+  font-variation-settings: "wght" var(--w, 560);
+  will-change: transform;
+}
+@media (max-width: 767px) {
+  .hero-name {
+    font-size: 22vw;
+  }
+}
+
+/* Under the ASCII canvas until the scroll turns code into the photo. */
+.js-stage .ascii-photo {
+  opacity: 0;
+}
+
+/* Text links: a line that draws in from the left. */
+@utility link-line {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: background-size 400ms var(--ease-snappy);
+  &:hover,
+  &:focus-visible {
+    background-size: 100% 1px;
+  }
+}
+
 @utility press {
   transition:
     transform 160ms var(--ease-snappy),
-    opacity 150ms ease,
-    color 150ms ease,
-    background-color 150ms ease,
-    border-color 150ms ease;
+    background-color 200ms ease,
+    color 200ms ease;
   &:active {
     transform: scale(0.97);
   }
 }
 
-/*
- * Warm desk-lamp light, in a fixed, non-interactive layer behind the content. The lamp sits
- * just above the top-left corner.
- * - lamp-room: behind the content — the pool of light on the "wall" and the
- *   shadow settling on the far side.
- * Plain gradients (no blur, no blend modes), so scrolling stays cheap.
- */
-@utility lamp-room {
-  background: var(--lamp-room);
-}
-
-/* The sticky header sits on the same light, sized to the viewport so it lines up. */
-@utility lamp-header {
-  background-color: rgb(14 14 15 / 0.94);
-  background-image: var(--lamp-room);
-  background-size: 100vw 100vh;
+.email-link > span {
+  background-image: linear-gradient(var(--accent), var(--accent));
+  background-size: 0% 0.06em;
+  background-position: 0 92%;
   background-repeat: no-repeat;
+  transition: background-size 700ms var(--ease-snappy);
+}
+.email-link:hover > span,
+.email-link:focus-visible > span {
+  background-size: 100% 0.06em;
 }
 
-@keyframes lamp-on {
-  from {
-    opacity: 0;
-  }
-  30% {
-    opacity: 0.55;
-  }
-  38% {
-    opacity: 0.35;
-  }
+.story summary::-webkit-details-marker {
+  display: none;
+}
+.story-plus {
+  display: inline-block;
+  transition: transform 300ms var(--ease-snappy);
+}
+.story[open] .story-plus {
+  transform: rotate(45deg);
+}
+
+.polish-range {
+  appearance: none;
+  height: 2px;
+  background: color-mix(in srgb, var(--fg) 25%, transparent);
+  cursor: pointer;
+}
+.polish-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.polish-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
   *,
   *::before,
   *::after {
-    animation: none !important;
-    transition: none !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 }

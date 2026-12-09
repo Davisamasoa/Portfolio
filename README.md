@@ -1,6 +1,6 @@
-# Portfolio — Davi Machado
+# Portfolio: Davi Machado
 
-Site pessoal em PT-BR (`/`) e EN (`/en`). Next.js 16 + Tailwind CSS 4.
+Site pessoal em PT-BR (`/`) e EN (`/en`). Next.js 16, Tailwind CSS 4, GSAP, Lenis e WebGL. Conceito em `CONCEITO.md`.
 
 ```bash
 npm install

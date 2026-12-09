@@ -1,5 +1,5 @@
 /**
- * Everything the site says, in both languages. Components only lay it out —
+ * Everything the site says, in both languages. Components only lay it out:
  * edit text, links and projects here.
  */
 
@@ -13,60 +13,91 @@ export const profile = {
   photo: "/portrait.webp",
 };
 
+/** Each project is its own universe: colours and a layout of its own. */
+export type Theme = {
+  bg: string;
+  fg: string;
+  accent: string;
+  muted: string;
+};
+
 export type Project = {
   slug: string;
   name: string;
   image: string;
-  /** The first link is also where the screenshot points. */
+  layout: "carnival" | "mono" | "stone" | "editorial" | "system" | "ledger";
+  theme: Theme;
   links: { label: string; url: string }[];
   stack: string[];
   category: string;
-  /** The owner's own products, shown smaller after the client work. */
-  own?: boolean;
   role: string;
   status?: string;
+  /** Steps a thing goes through, drawn as a flow (GEB). */
+  flow?: string[];
+  /** One line that sums the project up. */
+  line: string;
   challenge: string;
   solution: string;
   result: string;
+};
+
+const themes: Record<string, Theme> = {
+  "federal-folia": { bg: "#2a0a2c", fg: "#fff4d6", accent: "#ffd23f", muted: "#d9a7cf" },
+  sabbatai: { bg: "#000000", fg: "#f2f2f2", accent: "#ffffff", muted: "#8c8c8c" },
+  geb: { bg: "#d6d0c4", fg: "#1b1916", accent: "#d9531e", muted: "#5d574e" },
+  passus: { bg: "#f2efe8", fg: "#141414", accent: "#b3261e", muted: "#6b665e" },
+  niveling: { bg: "#060c1a", fg: "#dce8ff", accent: "#57d1ff", muted: "#7b8db3" },
+  "papo-cheio": { bg: "#0d0b09", fg: "#f6efe6", accent: "#ff8a1f", muted: "#9b8f82" },
 };
 
 const pt = {
   locale: "pt" as Locale,
   htmlLang: "pt-BR",
   meta: {
-    title: "Davi Machado · Desenvolvedor web",
+    title: "Davi Machado · Desenvolvedor criativo",
     description:
-      "Sites institucionais, landing pages e aplicações web sob medida, do planejamento ao lançamento. Davi Machado, desenvolvedor web em Ouro Preto, MG.",
+      "Davi Machado, desenvolvedor criativo em Ouro Preto, MG. Sites, aplicações web e experiências interativas onde a lógica do código vira experiência.",
   },
   nav: {
+    home: "Início",
     work: "Trabalhos",
-    services: "Serviços",
-    about: "Sobre",
+    lab: "Lab",
     contact: "Contato",
-    cv: "Baixar currículo",
     switchLabel: "EN",
     switchHref: "/en",
     switchAria: "Read in English",
     skip: "Pular para o conteúdo",
-    menuOpen: "Abrir menu",
-    menuClose: "Fechar menu",
   },
+  chapters: ["Introdução", "Entre a lógica e a arte", "Trabalhos", "Lab", "E agora?"],
   hero: {
-    eyebrow: "Desenvolvimento web",
-    status: "Disponível para novos projetos",
-    title: "Sites e aplicações web para marcas que exigem sofisticação.",
-    lede:
-      "Sou Davi Machado, desenvolvedor web em Ouro Preto, MG. Transformo layouts e ideias em sites e aplicações rápidos, bem construídos e fiéis à identidade da sua marca, do planejamento ao lançamento.",
-    primary: "Iniciar um projeto",
-    proof: "Trabalhos recentes",
-    secondary: "Ver trabalhos",
-    cv: "Baixar currículo",
-    role: "Desenvolvedor web",
-    location: "Ouro Preto, MG, Brasil",
+    role: "Desenvolvedor criativo",
+    location: "Ouro Preto, MG",
+    statement: "Lógica bruta, lapidada até virar experiência.",
+    hint: "Passe o cursor para lapidar",
+    hintTouch: "Arraste o dedo para lapidar",
+    scroll: "Role",
+  },
+  manifest: {
+    title: "Entre a lógica e a arte",
+    lines: [
+      "Em Ouro Preto, o ouro saía da terra coberto de óxido de ferro.",
+      "Parecia pedra preta. Só lapidado mostrava o que era.",
+      "Código é parecido. A lógica vem primeiro: rigorosa, invisível.",
+      "A arte é o que ela deixa aparecer.",
+    ],
+    caption: "Os caracteres acima são o shader que desenha o topo desta página.",
+    photoAlt: "Retrato de Davi Machado",
+    bio: "Sou Davi Machado. Estudo Ciência da Computação na UFOP e programo desde 2021. Cuido de tudo num projeto, da estrutura do código ao último detalhe de movimento, e você fala direto comigo do início ao fim.",
+    logic: { title: "Lógica", items: ["TypeScript", "React e Next.js", "Supabase e PostgreSQL", "React Native e Expo", "Three.js e WebGL"] },
+    art: { title: "Arte", items: ["Direção de interface", "Motion e interação", "Tipografia", "Design no Figma"] },
+    makes: {
+      title: "O que eu faço",
+      items: ["Sites institucionais e landing pages", "Aplicações web sob medida", "Experiências interativas"],
+    },
   },
   work: {
     title: "Trabalhos selecionados",
-    ownTitle: "Produtos próprios",
+    intro: "Seis projetos, seis universos. Cada um pediu uma linguagem diferente.",
     labels: {
       role: "Papel",
       category: "Tipo",
@@ -74,17 +105,21 @@ const pt = {
       challenge: "Desafio",
       solution: "Solução",
       result: "Resultado",
-      more: "Ver como foi feito",
+      more: "Como foi feito",
+      own: "Produto próprio",
     },
     projects: [
       {
         slug: "federal-folia",
         name: "Federal Folia",
         image: "/work/federalfolia.jpg",
+        layout: "carnival",
+        theme: themes["federal-folia"],
         links: [{ label: "Visitar federalfolia.com", url: "https://www.federalfolia.com" }],
         stack: ["Next.js", "TypeScript", "Tailwind CSS", "Vercel"],
         category: "Landing page de evento",
         role: "Design e desenvolvimento",
+        line: "O Carnaval de Ouro Preto inteiro numa página, com preços que se atualizam sozinhos.",
         challenge:
           "O Federal Folia vende pacotes completos para o Carnaval de Ouro Preto, com hospedagem, open bar, festas e os principais blocos. O site precisava ter a energia da festa, explicar com clareza o que cada pacote inclui e levar o visitante até a compra.",
         solution:
@@ -96,10 +131,13 @@ const pt = {
         slug: "sabbatai",
         name: "Sabbatai",
         image: "/work/sabbatai-hero.jpg",
+        layout: "mono",
+        theme: themes.sabbatai,
         links: [{ label: "Visitar sabbatai.in", url: "https://sabbatai.in" }],
         stack: ["Next.js", "TypeScript", "Tailwind CSS", "Three.js", "Motion"],
         category: "Site institucional",
         role: "Design e desenvolvimento",
+        line: "Uma nuvem de partículas em WebGL que vira minério, ouro, petróleo e café conforme o scroll.",
         challenge:
           "A Sabbatai é uma consultoria em commodities que atende uma clientela de alto padrão com um serviço exclusivo. O site precisava estar à altura desse posicionamento: moderno, sofisticado e sem nada de genérico.",
         solution:
@@ -111,11 +149,15 @@ const pt = {
         slug: "geb",
         name: "GEB",
         image: "/work/geb.jpg",
+        layout: "stone",
+        theme: themes.geb,
         links: [{ label: "Abrir demonstração", url: "https://geb-estoque.pages.dev" }],
         stack: ["React", "Vite", "TypeScript", "Supabase", "Cloudflare Pages"],
         category: "SaaS · Estoque de blocos de rocha",
         role: "Produto e desenvolvimento, com um sócio",
         status: "Demonstração no ar",
+        flow: ["Pátio", "Estoque", "Venda", "Painel"],
+        line: "Do pátio da pedreira ao painel da diretoria, funcionando sem sinal e com os dados cifrados no aparelho.",
         challenge:
           "Numa pedreira, cada bloco de rocha passa pelo pátio, pelo estoque e pela venda, e a diretoria depende de planilha para ver o mês. Quem lança os blocos está no pátio, de celular na mão e muitas vezes sem sinal, e quem usa o sistema não é da área de tecnologia.",
         solution:
@@ -127,10 +169,13 @@ const pt = {
         slug: "passus",
         name: "Agência Passus",
         image: "/work/passus.png",
+        layout: "editorial",
+        theme: themes.passus,
         links: [{ label: "Visitar passus.in", url: "https://passus.in" }],
         stack: ["Next.js", "TypeScript", "Tailwind CSS"],
         category: "Site institucional",
         role: "Desenvolvimento",
+        line: "Um site em que o trabalho da agência fala primeiro: grade editorial, imagens grandes, tipografia refinada.",
         challenge:
           "A Passus precisava apresentar seus serviços e os clientes que já atendeu, de uma forma tão elegante quanto as campanhas que assina.",
         solution:
@@ -140,14 +185,16 @@ const pt = {
       },
       {
         slug: "niveling",
-        own: true,
         name: "Niveling",
         image: "/work/niveling.jpg",
+        layout: "system",
+        theme: themes.niveling,
         links: [{ label: "Abrir site do app", url: "https://niveling.vercel.app" }],
         stack: ["React Native", "Expo", "TypeScript", "Supabase", "Astro"],
         category: "Produto próprio · App Android",
         role: "Produto e desenvolvimento",
         status: "Em lançamento",
+        line: "A academia como um RPG: cada treino é um portal, cada série vira XP.",
         challenge:
           "Manter a constância na academia é difícil. A proposta do Niveling é transformar o treino num RPG: cada treino é um portal, cada exercício é um monstro e cada série vira XP, rank e recompensa.",
         solution:
@@ -157,14 +204,16 @@ const pt = {
       },
       {
         slug: "papo-cheio",
-        own: true,
         name: "Papo Cheio",
         image: "/work/papo-cheio.jpg",
+        layout: "ledger",
+        theme: themes["papo-cheio"],
         links: [{ label: "Abrir site do app", url: "https://papo-cheio.vercel.app" }],
         stack: ["React Native", "Expo", "TypeScript", "Supabase", "Astro"],
         category: "Produto próprio · App de orçamento",
         role: "Produto e desenvolvimento",
         status: "Uso pessoal",
+        line: "Não quanto você gastou: quanto ainda pode gastar até o fim do mês.",
         challenge:
           "Planilha dá trabalho e o extrato do banco só mostra o passado: diz quanto você gastou, não quanto ainda pode gastar até o fim do mês. Cartões, parcelas e contas fixas embaralham a conta.",
         solution:
@@ -174,59 +223,36 @@ const pt = {
       },
     ] satisfies Project[],
   },
-  services: {
-    title: "Serviços",
+  lab: {
+    title: "Lab",
+    intro: "Experimentos vivos, feitos para este site. Mexa neles.",
     items: [
       {
-        title: "Sites institucionais e landing pages",
-        text: "Uma presença digital que transmite o valor da sua marca, com carregamento rápido, boa experiência em qualquer tela e SEO técnico desde o primeiro dia.",
-        deliverables: ["Implementação fiel ao design", "Responsivo em qualquer tela", "SEO técnico e performance", "Domínio e publicação"],
+        name: "Peso",
+        text: "A Geist é uma fonte variável. Aqui, o peso de cada letra responde à distância do cursor.",
+        word: "lógica arte",
       },
       {
-        title: "Aplicações web sob medida",
-        text: "Sistemas, painéis e produtos digitais desenhados em torno do seu processo, com área logada, banco de dados e integrações com os serviços que você já usa.",
-        deliverables: ["Autenticação e área logada", "Banco de dados e APIs", "Painéis administrativos", "Integrações externas"],
+        name: "Fluxo",
+        text: "Partículas seguindo um campo de ruído. Toque para gerar outro campo.",
+      },
+      {
+        name: "Lapidação",
+        text: "O shader do topo, isolado. Arraste o controle para lapidar o minério inteiro.",
+        control: "Lapidação",
       },
     ],
-    processTitle: "Como trabalho",
-    process: [
-      { title: "Conversa", text: "Entendo o seu negócio, o público, os objetivos e o prazo." },
-      { title: "Planejamento", text: "Definimos escopo, estrutura, referências e prazos antes de qualquer código." },
-      { title: "Desenvolvimento", text: "Construo com tecnologia moderna, com revisões ao longo do caminho." },
-      { title: "Lançamento", text: "Publico, configuro o domínio e acompanho o site depois da entrega." },
-    ],
-    note: "Você fala diretamente comigo do início ao fim, sem intermediários.",
   },
-  about: {
-    title: "Sobre",
-    photoAlt: "Retrato de Davi Machado",
-    paragraphs: [
-      "Sou desenvolvedor web e estudo Ciência da Computação na Universidade Federal de Ouro Preto. Programo desde 2021 e cuido de todo o ciclo técnico de um projeto, da estrutura à publicação.",
-      "Meu foco é a qualidade da implementação: código organizado, interfaces fiéis ao design em qualquer tela e sites que carregam rápido. Cada interação e cada milissegundo influenciam a forma como a sua marca é percebida.",
-    ],
-    facts: [
-      { label: "Formação", value: "Ciência da Computação, UFOP" },
-      { label: "Experiência", value: "Desde 2021" },
-      { label: "Base", value: "Ouro Preto, MG" },
-      { label: "Atendimento", value: "Remoto, em português e inglês" },
-    ],
-    stack: [
-      { label: "Front-end", items: ["React", "Next.js", "TypeScript", "Tailwind CSS"] },
-      { label: "Back-end", items: ["Node.js", "Express", "PostgreSQL", "MongoDB", "Supabase"] },
-      { label: "Mobile", items: ["React Native", "Expo"] },
-      { label: "Ferramentas", items: ["Figma", "Git"] },
-    ],
-    cv: "Baixar currículo (PDF)",
-    cvHref: "/cv-pt.pdf",
-  },
-  contact: {
-    title: "Vamos conversar sobre o seu projeto.",
-    text: "Conte um pouco sobre o seu negócio, o que você precisa e o prazo que tem em mente. Eu respondo pessoalmente.",
+  outro: {
+    title: "E agora?",
+    text: "Tem um projeto que pede mais que um template? Me conte o que você imagina e o prazo que tem em mente. Eu respondo pessoalmente.",
     copy: "Copiar e-mail",
     copied: "Copiado",
-  },
-  footer: {
-    location: "Ouro Preto, MG, Brasil",
+    write: "Escrever um e-mail",
+    cv: "Currículo (PDF)",
+    cvHref: "/cv-pt.pdf",
+    time: "Agora em Ouro Preto",
+    back: "Voltar ao topo",
   },
 };
 
@@ -236,39 +262,50 @@ const en: Dictionary = {
   locale: "en",
   htmlLang: "en",
   meta: {
-    title: "Davi Machado · Web developer",
+    title: "Davi Machado · Creative developer",
     description:
-      "Corporate websites, landing pages and custom web applications, from planning to launch. Davi Machado, web developer based in Brazil.",
+      "Davi Machado, creative developer in Ouro Preto, Brazil. Websites, web apps and interactive experiences where the logic of code becomes experience.",
   },
   nav: {
+    home: "Home",
     work: "Work",
-    services: "Services",
-    about: "About",
+    lab: "Lab",
     contact: "Contact",
-    cv: "Download résumé",
     switchLabel: "PT",
     switchHref: "/",
     switchAria: "Ler em português",
     skip: "Skip to content",
-    menuOpen: "Open menu",
-    menuClose: "Close menu",
   },
+  chapters: ["Introduction", "Between logic and art", "Work", "Lab", "What's next?"],
   hero: {
-    eyebrow: "Web development",
-    status: "Available for new projects",
-    title: "Websites and web applications for brands that demand sophistication.",
-    lede:
-      "I'm Davi Machado, a web developer based in Ouro Preto, Brazil. I turn layouts and ideas into fast, well-built websites and applications that stay true to your brand, from planning to launch.",
-    primary: "Start a project",
-    proof: "Recent work",
-    secondary: "See the work",
-    cv: "Download résumé",
-    role: "Web developer",
+    role: "Creative developer",
     location: "Ouro Preto, Brazil",
+    statement: "Raw logic, refined into experience.",
+    hint: "Move the cursor to polish",
+    hintTouch: "Drag your finger to polish",
+    scroll: "Scroll",
+  },
+  manifest: {
+    title: "Between logic and art",
+    lines: [
+      "In Ouro Preto, gold came out of the ground coated in iron oxide.",
+      "It looked like black stone. Only polishing showed what it was.",
+      "Code is similar. Logic comes first: rigorous, invisible.",
+      "Art is what it lets show through.",
+    ],
+    caption: "The characters above are the shader that draws the top of this page.",
+    photoAlt: "Portrait of Davi Machado",
+    bio: "I'm Davi Machado. I study Computer Science at UFOP and have been programming since 2021. I take care of everything in a project, from the structure of the code to the last detail of motion, and you work directly with me from start to finish.",
+    logic: { title: "Logic", items: ["TypeScript", "React and Next.js", "Supabase and PostgreSQL", "React Native and Expo", "Three.js and WebGL"] },
+    art: { title: "Art", items: ["Interface direction", "Motion and interaction", "Typography", "Design in Figma"] },
+    makes: {
+      title: "What I make",
+      items: ["Corporate websites and landing pages", "Custom web applications", "Interactive experiences"],
+    },
   },
   work: {
     title: "Selected work",
-    ownTitle: "Own products",
+    intro: "Six projects, six universes. Each one asked for a different language.",
     labels: {
       role: "Role",
       category: "Type",
@@ -276,17 +313,21 @@ const en: Dictionary = {
       challenge: "Challenge",
       solution: "Solution",
       result: "Outcome",
-      more: "See how it was built",
+      more: "How it was built",
+      own: "Own product",
     },
     projects: [
       {
         slug: "federal-folia",
         name: "Federal Folia",
         image: "/work/federalfolia.jpg",
+        layout: "carnival",
+        theme: themes["federal-folia"],
         links: [{ label: "Visit federalfolia.com", url: "https://www.federalfolia.com" }],
         stack: ["Next.js", "TypeScript", "Tailwind CSS", "Vercel"],
         category: "Event landing page",
         role: "Design and development",
+        line: "Ouro Preto's whole Carnival on one page, with prices that update themselves.",
         challenge:
           "Federal Folia sells all-inclusive packages for Carnival in Ouro Preto, with lodging, open bar, parties and the main street blocos. The site had to carry the energy of the festival, explain clearly what each package includes and lead visitors to checkout.",
         solution:
@@ -298,10 +339,13 @@ const en: Dictionary = {
         slug: "sabbatai",
         name: "Sabbatai",
         image: "/work/sabbatai-hero.jpg",
+        layout: "mono",
+        theme: themes.sabbatai,
         links: [{ label: "Visit sabbatai.in", url: "https://sabbatai.in" }],
         stack: ["Next.js", "TypeScript", "Tailwind CSS", "Three.js", "Motion"],
         category: "Corporate website",
         role: "Design and development",
+        line: "A WebGL particle cloud that turns into ore, gold, crude and coffee as you scroll.",
         challenge:
           "Sabbatai is a commodity advisory firm serving high-end clients with an exclusive service. The website had to live up to that positioning: modern, sophisticated and nothing generic.",
         solution:
@@ -313,11 +357,15 @@ const en: Dictionary = {
         slug: "geb",
         name: "GEB",
         image: "/work/geb.jpg",
+        layout: "stone",
+        theme: themes.geb,
         links: [{ label: "Open live demo", url: "https://geb-estoque.pages.dev" }],
         stack: ["React", "Vite", "TypeScript", "Supabase", "Cloudflare Pages"],
         category: "SaaS · Stone block inventory",
         role: "Product and development, with a partner",
         status: "Live demo",
+        flow: ["Yard", "Stock", "Sale", "Dashboard"],
+        line: "From the quarry yard to the management dashboard, working offline and encrypted on the device.",
         challenge:
           "At a quarry, every stone block moves through the yard, the stock and the sale, and management relies on spreadsheets to see the month. The people logging blocks are out in the yard, phone in hand and often without signal, and the people using the system are not tech professionals.",
         solution:
@@ -329,10 +377,13 @@ const en: Dictionary = {
         slug: "passus",
         name: "Passus Agency",
         image: "/work/passus.png",
+        layout: "editorial",
+        theme: themes.passus,
         links: [{ label: "Visit passus.in", url: "https://passus.in" }],
         stack: ["Next.js", "TypeScript", "Tailwind CSS"],
         category: "Corporate website",
         role: "Development",
+        line: "A site where the agency's work speaks first: editorial grid, large imagery, refined type.",
         challenge:
           "Passus needed to present its services and the clients it has worked with, in a way as elegant as the campaigns it creates.",
         solution:
@@ -342,14 +393,16 @@ const en: Dictionary = {
       },
       {
         slug: "niveling",
-        own: true,
         name: "Niveling",
         image: "/work/niveling.jpg",
+        layout: "system",
+        theme: themes.niveling,
         links: [{ label: "Open app website", url: "https://niveling.vercel.app" }],
         stack: ["React Native", "Expo", "TypeScript", "Supabase", "Astro"],
         category: "Own product · Android app",
         role: "Product and development",
         status: "Launching",
+        line: "The gym as an RPG: every workout is a portal, every set becomes XP.",
         challenge:
           "Staying consistent at the gym is hard. Niveling turns training into an RPG: every workout is a portal, every exercise is a monster and every set becomes XP, rank and rewards.",
         solution:
@@ -359,14 +412,16 @@ const en: Dictionary = {
       },
       {
         slug: "papo-cheio",
-        own: true,
         name: "Papo Cheio",
         image: "/work/papo-cheio.jpg",
+        layout: "ledger",
+        theme: themes["papo-cheio"],
         links: [{ label: "Open app website", url: "https://papo-cheio.vercel.app" }],
         stack: ["React Native", "Expo", "TypeScript", "Supabase", "Astro"],
         category: "Own product · Budgeting app",
         role: "Product and development",
         status: "Personal use",
+        line: "Not how much you spent: how much you can still spend before the month ends.",
         challenge:
           "Spreadsheets are a chore and bank statements only show the past: they tell you what you spent, not how much you can still spend before the month ends. Cards, instalments and recurring bills muddle the numbers.",
         solution:
@@ -376,59 +431,36 @@ const en: Dictionary = {
       },
     ],
   },
-  services: {
-    title: "Services",
+  lab: {
+    title: "Lab",
+    intro: "Live experiments, made for this site. Play with them.",
     items: [
       {
-        title: "Corporate websites and landing pages",
-        text: "A digital presence that conveys the value of your brand, with fast loading, a great experience on every screen and technical SEO from day one.",
-        deliverables: ["Faithful design implementation", "Responsive on every screen", "Technical SEO and performance", "Domain and deployment"],
+        name: "Weight",
+        text: "Geist is a variable font. Here, the weight of each letter responds to the cursor's distance.",
+        word: "logic art",
       },
       {
-        title: "Custom web applications",
-        text: "Systems, dashboards and digital products shaped around your process, with authentication, a database and integrations with the tools you already use.",
-        deliverables: ["Authentication and user areas", "Databases and APIs", "Admin dashboards", "Third-party integrations"],
+        name: "Flow",
+        text: "Particles following a noise field. Tap to generate a new field.",
+      },
+      {
+        name: "Polish",
+        text: "The shader from the top, on its own. Drag the control to polish the whole ore.",
+        control: "Polish",
       },
     ],
-    processTitle: "How I work",
-    process: [
-      { title: "Conversation", text: "I learn about your business, audience, goals and timeline." },
-      { title: "Planning", text: "We define scope, structure, references and timeline before any code." },
-      { title: "Development", text: "I build it with modern technology, with reviews along the way." },
-      { title: "Launch", text: "I publish, set up the domain and support the site after delivery." },
-    ],
-    note: "You work directly with me from start to finish, with no middlemen.",
   },
-  about: {
-    title: "About",
-    photoAlt: "Portrait of Davi Machado",
-    paragraphs: [
-      "I'm a web developer studying Computer Science at the Federal University of Ouro Preto. I've been programming since 2021 and handle the full technical life of a project, from structure to launch.",
-      "My focus is the quality of the build: organised code, interfaces that match the design on every screen, and sites that load fast. Every interaction and every millisecond shapes how your brand is perceived.",
-    ],
-    facts: [
-      { label: "Education", value: "Computer Science, UFOP" },
-      { label: "Experience", value: "Since 2021" },
-      { label: "Based in", value: "Ouro Preto, Brazil" },
-      { label: "Working", value: "Remotely, in English and Portuguese" },
-    ],
-    stack: [
-      { label: "Front-end", items: ["React", "Next.js", "TypeScript", "Tailwind CSS"] },
-      { label: "Back-end", items: ["Node.js", "Express", "PostgreSQL", "MongoDB", "Supabase"] },
-      { label: "Mobile", items: ["React Native", "Expo"] },
-      { label: "Tools", items: ["Figma", "Git"] },
-    ],
-    cv: "Download résumé (PDF)",
-    cvHref: "/cv-en.pdf",
-  },
-  contact: {
-    title: "Let's talk about your project.",
-    text: "Tell me a little about your business, what you need and the timeline you have in mind. I reply personally.",
+  outro: {
+    title: "What's next?",
+    text: "Got a project that asks for more than a template? Tell me what you have in mind and the timeline. I reply personally.",
     copy: "Copy email",
     copied: "Copied",
-  },
-  footer: {
-    location: "Ouro Preto, MG, Brazil",
+    write: "Write an email",
+    cv: "Résumé (PDF)",
+    cvHref: "/cv-en.pdf",
+    time: "Right now in Ouro Preto",
+    back: "Back to top",
   },
 };
 
