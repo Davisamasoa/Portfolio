@@ -6,9 +6,9 @@
 export type Quality = "high" | "medium" | "low" | "fallback";
 
 export const QUALITY_PROFILE = {
-  high: { stars: 16000, maxDpr: 2, extras: 1 },
-  medium: { stars: 9000, maxDpr: 1.5, extras: 0.6 },
-  low: { stars: 4000, maxDpr: 1, extras: 0.35 },
+  high: { stars: 9000, maxDpr: 2, extras: 1, sky: 1024, bgScale: 1, dust: 1400 },
+  medium: { stars: 6000, maxDpr: 1.5, extras: 0.6, sky: 768, bgScale: 0.85, dust: 800 },
+  low: { stars: 3000, maxDpr: 1, extras: 0.35, sky: 512, bgScale: 0.75, dust: 400 },
 } as const;
 
 export function detectQuality(): Quality {

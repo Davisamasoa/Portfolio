@@ -1,8 +1,9 @@
 /**
- * GLSL for portals. One surface shader serves every variant: the outline comes from a
- * signed distance function per shape, and what is seen through it is drawn with
- * interior parallax (the images sit at a depth behind the surface, so the view inside
- * shifts as the camera moves, like looking through a window).
+ * GLSL for portals. A portal is a tear in space, not a frame: its outline (a signed
+ * distance per shape) is eaten away by moving noise, light gathers into a thin unstable
+ * filament where it bends, and a vortex of faint matter turns around it. What is seen
+ * through it is drawn with interior parallax (images at a depth behind the surface,
+ * defocused and swirling), fading into a dark throat toward the edge.
  */
 
 export const VARIANT_ID = { particles: 0, poster: 1, rift: 2, lattice: 3, editorial: 4, organic: 5, default: 6 } as const;
@@ -30,6 +31,10 @@ uniform float uHover;
 uniform float uOpacity;
 uniform float uNear;       // 0..1 while diving in
 uniform float uFocus;      // 0 far .. 1 in front: the view through clears a little
+uniform float uEdge;       // how unstable the outline is
+uniform float uTwist;      // how tightly the vortex winds
+uniform float uSpin;       // how fast it turns
+uniform float uHalf;       // half the plane's size, in world units
 // Backdrops (up to 3) and figures with transparency (up to 4), each shown in turn
 uniform sampler2D uB0;
 uniform sampler2D uB1;
@@ -88,7 +93,8 @@ vec2 interior(vec2 p, float d, float aspect, float s) {
   return vec2(hit.x / (h * aspect), hit.y / h) + 0.5;
 }
 
-vec3 bTex(int i, vec2 uv) { return i == 0 ? texture2D(uB0, uv).rgb : i == 1 ? texture2D(uB1, uv).rgb : texture2D(uB2, uv).rgb; }
+// Mirrored outside the image, so the swirl and the blur never show a clamped edge
+vec3 bTex(int i, vec2 uv) { uv = 1.0 - abs(1.0 - mod(uv, 2.0)); return i == 0 ? texture2D(uB0, uv).rgb : i == 1 ? texture2D(uB1, uv).rgb : texture2D(uB2, uv).rgb; }
 vec4 fTex(int i, vec2 uv) { return i == 0 ? texture2D(uF0, uv) : i == 1 ? texture2D(uF1, uv) : i == 2 ? texture2D(uF2, uv) : texture2D(uF3, uv); }
 float bAspect(int i) { return i == 0 ? uBa.x : i == 1 ? uBa.y : uBa.z; }
 float fAspect(int i) { return i == 0 ? uFa.x : i == 1 ? uFa.y : i == 2 ? uFa.z : uFa.w; }
@@ -108,7 +114,7 @@ vec3 backdrop(int i, vec2 p, float depth, float s) {
   float ang = (1.1 - 0.6 * uFocus) * (1.0 - smoothstep(0.0, 0.75, r)) * sin(uTime * 0.23 + float(i) * 2.0);
   c = mat2(cos(ang), -sin(ang), sin(ang), cos(ang)) * c;
   uv = 0.5 + c * (1.0 + 0.04 * sin(uTime * 0.4));
-  float rad = mix(0.02, 0.007, uFocus) * (0.45 + 1.8 * r);
+  float rad = mix(0.034, 0.011, uFocus) * (0.45 + 1.8 * r);
   vec3 col = bTex(src, uv) * 0.2;
   for (int k = 0; k < 8; k++) {
     float an = float(k) * 0.785398 + uTime * 0.15;
@@ -150,81 +156,95 @@ vec3 gray(vec3 c) { return vec3(dot(c, vec3(0.299, 0.587, 0.114))); }
 
 void main() {
   vec2 q = vPos / uR;
-  float d = shape(q);
-  float aa = fwidth(d) * 1.2;
-  float inside = 1.0 - smoothstep(-aa, aa, d);
   float t = uTime;
-  vec3 col;
+  float rq = length(q);
+  float ang = atan(q.y, q.x);
+  vec2 dirv = vec2(cos(ang), sin(ang));
 
-  if (uVariant == 0) { // particles: a dark chamber where the specimen floats
-    col = gray(backdrops(vPos, 1.4 * uR, 1.25)) * 0.2;
-    col += hash(vPos * 80.0 + floor(t * 12.0)) * 0.05;
-  } else if (uVariant == 1) { // poster: carnival rays behind the party posters
-    float a = atan(q.y, q.x) + t * 0.18;
-    float rays = step(0.5, fract(a * 16.0 / 6.2831));
-    col = mix(uColor, uColor2, rays * 0.85) * 0.8;
-    vec2 uv = interior(vPos, 0.6 * uR, 0.8, 0.82);
-    float inImg = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
-    vec3 img = backdrops(vPos, 0.6 * uR, 0.82);
-    float edge = inImg * (1.0 - step(0.012, min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y))));
-    col = mix(col, img, inImg);
-    col = mix(col, vec3(0.06), edge);
-  } else if (uVariant == 2) { // rift: blue energy, a character standing in it
-    col = backdrops(vPos, 1.6 * uR, 1.3) * vec3(0.4, 0.55, 1.0) * 0.6;
-    float flow = fbm(vec2(q.x * 3.0, q.y * 1.4 - t * 0.6));
-    float core = smoothstep(0.55, 0.0, abs(q.x) + flow * 0.25);
-    col += uColor2 * core * 0.3 * (0.6 + 0.4 * sin(t * 2.0));
-    vec4 fg = figure(vPos, 0.45 * uR, 0.46, vec2(0.0, -0.08));
-    col = mix(col, fg.rgb, fg.a * 0.95);
-    float e = smoothstep(-0.35, 0.0, d) * (0.6 + 0.6 * fbm(q * 5.0 + vec2(0.0, -t * 1.5)));
-    col += uColor * e * 1.4;
-  } else if (uVariant == 3) { // lattice: warm, measured, scanned
-    vec3 img = backdrops(vPos, 1.2 * uR, 1.2);
-    img = mix(gray(img), img, 0.4) * vec3(1.04, 0.97, 0.88);
-    vec2 g = abs(fract(q * 6.0) - 0.5);
-    float grid = 1.0 - smoothstep(0.0, 0.03, min(g.x, g.y));
-    float scan = smoothstep(0.02, 0.0, abs(fract(q.y * 0.5 - t * 0.12) - 0.5) - 0.48);
-    col = img * 0.85 + uColor * (grid * 0.16 + scan * 0.4);
-  } else if (uVariant == 4) { // editorial: a print on paper, the photograph changing
-    float inner = sdBox(q - vec2(0.0, 0.1), vec2(0.6, 0.74));
-    vec3 img = backdrops(vPos, 0.25 * uR, 0.95);
-    float m = 1.0 - smoothstep(-aa, aa, inner);
-    float rule = (1.0 - smoothstep(0.0, 0.008, abs(q.y + 0.8))) * step(abs(q.x), 0.6);
-    float rule2 = (1.0 - smoothstep(0.0, 0.006, abs(q.y + 0.88))) * step(abs(q.x + 0.35), 0.25);
-    col = mix(uColor2 * 0.92, img, m);
-    col = mix(col, uColor, max(rule, rule2 * 0.7));
-  } else if (uVariant == 5) { // organic: warm blobs, the mascot changing mood
-    float b1 = smoothstep(0.75, 0.0, length(q - vec2(0.45 * sin(t * 0.4), -0.35 + 0.1 * cos(t * 0.5))));
-    float b2 = smoothstep(0.6, 0.0, length(q - vec2(-0.5, 0.45 + 0.08 * sin(t * 0.7))));
-    col = mix(uColor2, backdrops(vPos, 1.4 * uR, 1.3), 0.18);
-    col = mix(col, uColor, b1 * 0.7);
-    col = mix(col, vec3(1.0, 0.82, 0.55), b2 * 0.45);
-    vec4 fg = figure(vPos, 0.35 * uR, 0.52, vec2(0.0, 0.0));
-    col = mix(col, fg.rgb, fg.a);
-  } else {
-    col = backdrops(vPos, 1.0 * uR, 1.2);
+  // The outline, unstable: slow large swells and quick fine tremor along the rim
+  float swell = fbm(dirv * 1.6 + vec2(t * 0.09, -t * 0.07)) - 0.5;
+  float tremor = fbm(dirv * 6.0 + q * 2.0 + vec2(t * 0.6, t * 0.45)) - 0.5;
+  float d0 = shape(q);
+  // Hard outlines (arch, hex, rectangle) soften toward a round tear: a phenomenon, not a frame
+  if (uShape == 1 || uShape == 3 || uShape == 4) d0 = mix(d0, rq - 0.97, 0.4);
+  float d = d0 + swell * uEdge + tremor * uEdge * 0.3;
+  float aa = fwidth(d) * 1.4;
+  float inside = 1.0 - smoothstep(-aa, aa, d);
+
+  vec3 col = vec3(0.0);
+  if (inside > 0.0) {
+    if (uVariant == 0) { // particles: a dark chamber where the specimen floats
+      col = gray(backdrops(vPos, 1.4 * uR, 1.25)) * 0.16;
+      col += hash(vPos * 80.0 + floor(t * 12.0)) * 0.03;
+    } else if (uVariant == 1) { // poster: the night of the party, lights drifting out of focus
+      col = backdrops(vPos, 0.9 * uR, 0.9) * 0.85;
+      for (int k = 0; k < 7; k++) {
+        float fk = float(k);
+        vec2 c = vec2(sin(t * (0.11 + fk * 0.013) + fk * 2.4), cos(t * (0.09 + fk * 0.017) + fk * 1.3)) * 0.8;
+        float b = smoothstep(0.32, 0.2, length(q - c));
+        col += (mod(fk, 2.0) < 1.0 ? uColor : uColor2) * b * 0.22;
+      }
+    } else if (uVariant == 2) { // rift: blue energy, a figure standing in it
+      col = backdrops(vPos, 1.6 * uR, 1.3) * vec3(0.4, 0.55, 1.0) * 0.55;
+      float flow = fbm(vec2(q.x * 3.0, q.y * 1.4 - t * 0.6));
+      float core = smoothstep(0.55, 0.0, abs(q.x) + flow * 0.25);
+      col += uColor2 * core * 0.3 * (0.6 + 0.4 * sin(t * 2.0));
+      vec4 fg = figure(vPos, 0.45 * uR, 0.46, vec2(0.0, -0.08));
+      col = mix(col, fg.rgb, fg.a * 0.95);
+    } else if (uVariant == 3) { // lattice: warm stone, measured by a passing scan
+      vec3 img = backdrops(vPos, 1.2 * uR, 1.2);
+      img = mix(gray(img), img, 0.45) * vec3(1.04, 0.97, 0.88);
+      vec2 g = abs(fract(q * 5.0) - 0.5);
+      float grid = 1.0 - smoothstep(0.0, 0.02, min(g.x, g.y));
+      float scan = exp(-pow((fract(q.y * 0.5 - t * 0.1) - 0.5) * 30.0, 2.0));
+      col = img * 0.85 + uColor * (grid * 0.05 + scan * 0.25);
+    } else if (uVariant == 4) { // editorial: photographs developing out of the dark
+      vec3 img = backdrops(vPos, 0.5 * uR, 1.05);
+      img = mix(gray(img), img, 0.55);
+      col = pow(img, vec3(1.15)) * 1.05;
+      col += (hash(vPos * 140.0 + floor(t * 18.0)) - 0.5) * 0.05;
+    } else if (uVariant == 5) { // organic: warm light, the mascot changing mood
+      float b1 = smoothstep(0.75, 0.0, length(q - vec2(0.45 * sin(t * 0.4), -0.35 + 0.1 * cos(t * 0.5))));
+      float b2 = smoothstep(0.6, 0.0, length(q - vec2(-0.5, 0.45 + 0.08 * sin(t * 0.7))));
+      col = mix(uColor2 * 0.85, backdrops(vPos, 1.4 * uR, 1.3), 0.25);
+      col = mix(col, uColor, b1 * 0.6);
+      col = mix(col, vec3(1.0, 0.82, 0.55), b2 * 0.35);
+      vec4 fg = figure(vPos, 0.35 * uR, 0.52, vec2(0.0, 0.0));
+      col = mix(col, fg.rgb, fg.a);
+    } else {
+      col = backdrops(vPos, 1.0 * uR, 1.2);
+    }
+    // The throat: the view falls away into the dark toward the rim, tinted by the portal
+    float depthIn = smoothstep(0.0, 0.5, -d);
+    col = mix(uColor * 0.03, col, depthIn * depthIn) * mix(0.62, 1.0, uFocus);
+    // Light from the rim reflecting a little way into the opening
+    col += uColor * exp(d * 9.0) * 0.25;
   }
 
-  // Mystery: darker toward the rim, a coloured mist breathing at the edge
-  float depthIn = clamp(-d, 0.0, 1.0);
-  col *= mix(0.25, 1.0, smoothstep(0.0, 0.55, depthIn)) * mix(0.62, 1.0, uFocus);
-  float mist = smoothstep(-0.45, 0.0, d) * (0.4 + 0.6 * fbm(q * 3.0 + vec2(t * 0.08, -t * 0.11)));
-  col += uColor * mist * 0.55 * uIntensity * (1.0 - uNear);
+  // The filament: a thin line of bent light along the rim, flickering and broken in places
+  float flick = fbm(dirv * 4.0 + vec2(t * 0.8, -t * 0.55));
+  float lit = smoothstep(0.42, 0.78, flick);
+  vec3 hot = mix(uColor, vec3(1.0, 0.97, 0.93), 0.5);
+  float fil = exp(-abs(d) * (52.0 - uHover * 16.0)) * (0.12 + 1.0 * lit);
+  vec3 light = hot * fil * uIntensity * (0.85 + uHover * 0.5);
 
-  // Rim and the light thrown around
-  float rimW = uVariant == 0 ? 0.012 : uVariant == 1 ? 0.05 : 0.025;
-  float rim = 1.0 - smoothstep(0.0, rimW + aa, abs(d));
-  vec3 rimCol = uVariant == 1 ? uColor2 : uColor;
-  vec2 e2 = abs(vPos) / (1.6 * uR);
-  float fade = 1.0 - smoothstep(0.55, 0.95, max(e2.x, e2.y));
-  float glow = exp(-max(d, 0.0) * (uVariant == 2 ? 5.0 : 7.0)) * (1.0 - inside) * uIntensity * fade;
-  col = mix(col, rimCol, rim * (0.85 + 0.15 * uHover) * (1.0 - uNear));
-  col *= 0.92 + 0.08 * uHover;
+  // The vortex: faint matter winding into the tear, only outside it
+  float out_ = max(d, 0.0);
+  float s = ang + log(rq + 0.15) * uTwist - t * uSpin * (1.0 + uHover * 0.6);
+  float wisp = fbm(vec2(cos(s), sin(s)) * 1.8 + vec2(rq * 1.6, t * 0.03));
+  wisp = smoothstep(0.35, 0.95, wisp);
+  float fall = exp(-out_ * 2.6) * (1.0 - inside);
+  light += mix(uColor, hot, 0.25) * wisp * wisp * fall * 0.55 * uIntensity;
+  light += hot * exp(-out_ * 10.0) * (1.0 - inside) * 0.18 * uIntensity;
 
-  vec3 outCol = col * inside + rimCol * glow * (0.55 + 0.45 * uHover);
-  float a = max(inside, glow * 0.9);
-  gl_FragColor = vec4(outCol, a * uOpacity);
-}`;
+  // Nothing reaches the edge of the plane
+  vec2 e = abs(vPos) / uHalf;
+  light *= 1.0 - smoothstep(0.7, 0.98, max(e.x, e.y));
+  light *= 1.0 - uNear * 0.7;
+
+  // Premultiplied: the opening covers what is behind it, the light only adds
+  gl_FragColor = vec4((col * inside + light) * uOpacity, inside * uOpacity);
+}`
 
 /** Points that live around a portal. `uMode` picks the motion. */
 export const pointsVertex = /* glsl */ `
@@ -240,26 +260,25 @@ uniform int uToIdx;
 uniform float uMorph;
 uniform float uSize;
 uniform float uPixel;
+uniform float uSpeed;
+uniform float uSwirl;
+uniform float uSquash;
 varying float vSeed;
 varying float vFade;
 void main() {
   vec3 p = position;
   float s = aSeed;
   vFade = 1.0;
-  if (uMode == 0) { // slow precise orbit on a thin torus
-    float a = atan(p.y, p.x) + uTime * (0.04 + 0.05 * s);
-    float r = length(p.xy);
-    p.xy = vec2(cos(a), sin(a)) * r;
-  } else if (uMode == 1) { // confetti drifting and turning
-    p.y += sin(uTime * (0.6 + s) + s * 20.0) * 0.25 * uR * 0.2;
-    p.x += cos(uTime * (0.4 + s) + s * 13.0) * 0.2 * uR * 0.2;
-  } else if (uMode == 2) { // sparks rising along the rift
-    float k = fract(s * 7.3 + uTime * (0.08 + 0.12 * s));
-    p.y = mix(-1.3, 1.3, k) * uR;
-    p.x *= (1.0 - pow(abs(p.y / (1.3 * uR)), 2.0));
-    vFade = sin(k * 3.14159);
-  } else if (uMode == 3) { // bubbles bobbing
-    p.y += sin(uTime * (0.5 + s) + s * 9.0) * 0.12 * uR;
+  vSeed = s;
+  if (uMode == 5) { // inflow: matter spiralling in and vanishing at the rim
+    // position = (start angle, start radius in units of R, depth)
+    float life = fract(s * 13.7 + uTime * uSpeed * (0.55 + 0.9 * s));
+    float k = life * life;
+    float r = mix(p.y, 1.0, k) * uR;
+    float a = p.x + k * uSwirl + uTime * 0.04;
+    p = vec3(cos(a) * r, sin(a) * r * uSquash, p.z * (1.0 - k));
+    vFade = smoothstep(0.0, 0.25, life) * (1.0 - smoothstep(0.75, 1.0, life));
+    vSeed = life;
   } else { // a point cloud inside the portal, morphing from shape to shape
     float k = clamp((uMorph - s * 0.45) / 0.55, 0.0, 1.0);
     k = k * k * (3.0 - 2.0 * k);
@@ -276,7 +295,6 @@ void main() {
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_PointSize = min(uSize * uPixel * (0.6 + s * 0.8) * (8.0 / -mv.z), 10.0 * uPixel);
   gl_Position = projectionMatrix * mv;
-  vSeed = s;
 }`;
 
 export const pointsFragment = /* glsl */ `
@@ -290,21 +308,10 @@ varying float vFade;
 void main() {
   vec2 c = gl_PointCoord - 0.5;
   float r = length(c);
-  float a;
-  vec3 col = uColor;
-  if (uMode == 1) {
-    // confetti: little squares in the party colours
-    a = step(max(abs(c.x), abs(c.y)), 0.42);
-    float k = floor(vSeed * 4.0);
-    col = k < 1.0 ? vec3(1.0, 0.19, 0.66) : k < 2.0 ? vec3(0.98, 0.75, 0.04) : k < 3.0 ? vec3(0.28, 0.85, 0.0) : vec3(1.0, 0.47, 0.09);
-  } else if (uMode == 3) {
-    a = smoothstep(0.5, 0.35, r) * 0.8;
-    col = mix(uColor, uColor2, vSeed);
-  } else {
-    a = smoothstep(0.5, 0.0, r);
-    if (uMode == 2) col = mix(uColor, vec3(1.0), smoothstep(0.2, 0.0, r));
-  }
-  gl_FragColor = vec4(col, a * vFade * uOpacity);
+  float a = exp(-r * r * 18.0);
+  vec3 col = uMode == 5 ? mix(uColor, vec3(1.0, 0.97, 0.92), vSeed * 0.7) : uColor;
+  a *= vFade * uOpacity;
+  gl_FragColor = vec4(col * a, a);
 }`;
 
 /** The field of stars. Each star is lit a little by nearby portals and bent around them. */

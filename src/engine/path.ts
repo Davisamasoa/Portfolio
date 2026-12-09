@@ -32,7 +32,7 @@ const lerp3 = (a: Vec3, b: Vec3, t: number): Vec3 => [lerp(a[0], b[0], t), lerp(
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 
-export function createJourney(portals: PortalPlacement[], start: Vec3 = [0, 0.15, 10]): Journey {
+export function createJourney(portals: PortalPlacement[], start: Vec3 = [-1, -1, 17]): Journey {
   return { start, portals, length: portals.length };
 }
 

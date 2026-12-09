@@ -1,58 +1,32 @@
 /**
- * Builds one portal from its config: the surface (shader), the points that live around
- * it, an optional structure (lines), and its glow. Variants differ by data in VARIANTS,
- * so a new variant is a new entry here plus, if needed, a branch in the shader.
+ * Builds one portal from its config: the tear (surface shader) and the matter it pulls
+ * in (points), plus an optional point cloud floating inside. Variants differ by data in
+ * VARIANTS (how unstable the rim is, how the vortex winds, how much matter falls in), so
+ * a new variant is a new entry here plus, if needed, a branch in the shader.
  */
 import * as THREE from "three";
 import type { PortalConfig, PortalPlacement } from "../../core/types";
 import { PORTAL_RADIUS } from "../path";
 import { SHAPE_ID, VARIANT_ID, pointsFragment, pointsVertex, surfaceFragment, surfaceVertex } from "./shaders";
 
+type Character = {
+  /** Instability of the outline. */
+  edge: number;
+  /** Winding and speed of the vortex around it. */
+  twist: number;
+  spin: number;
+  /** Matter falling in: how much, how fast, how much it turns on the way, how flat. */
+  inflow: { count: number; speed: number; swirl: number; squash: number; size: number };
+};
 
-type Extra = { mode: number; count: number; size: number; color?: string; spread: (r: number, rnd: () => number) => [number, number, number] };
-
-/** What surrounds each variant. */
-const VARIANTS: Record<PortalConfig["variant"], { extra?: Extra; structure?: "hexprism" | "frame" }> = {
-  particles: {
-    extra: {
-      mode: 0,
-      count: 2600,
-      size: 0.55,
-      spread: (r, rnd) => {
-        const a = rnd() * Math.PI * 2;
-        const rr = r * (1.08 + Math.pow(rnd(), 3) * 0.55);
-        return [Math.cos(a) * rr, Math.sin(a) * rr, (rnd() - 0.5) * 0.25 * r];
-      },
-    },
-  },
-  poster: {
-    extra: {
-      mode: 1,
-      count: 140,
-      size: 2.4,
-      spread: (r, rnd) => {
-        const a = rnd() * Math.PI * 2;
-        const rr = r * (1.15 + rnd() * 0.9);
-        return [Math.cos(a) * rr, Math.sin(a) * rr * 1.1, (rnd() - 0.3) * r];
-      },
-    },
-  },
-  rift: { extra: { mode: 2, count: 420, size: 1.1, spread: (r, rnd) => [(rnd() - 0.5) * 1.5 * r, 0, (rnd() - 0.5) * 0.6] } },
-  lattice: { structure: "hexprism" },
-  editorial: { structure: "frame" },
-  organic: {
-    extra: {
-      mode: 3,
-      count: 26,
-      size: 4.5,
-      spread: (r, rnd) => {
-        const a = rnd() * Math.PI * 2;
-        const rr = r * (1.2 + rnd() * 0.7);
-        return [Math.cos(a) * rr, Math.sin(a) * rr, (rnd() - 0.5) * r];
-      },
-    },
-  },
-  default: {},
+const VARIANTS: Record<PortalConfig["variant"], Character> = {
+  particles: { edge: 0.06, twist: 2.4, spin: 0.12, inflow: { count: 900, speed: 0.05, swirl: 2.6, squash: 1, size: 0.42 } },
+  poster: { edge: 0.16, twist: 1.6, spin: 0.22, inflow: { count: 420, speed: 0.09, swirl: 1.8, squash: 1, size: 0.6 } },
+  rift: { edge: 0.22, twist: 0.8, spin: 0.3, inflow: { count: 520, speed: 0.12, swirl: 0.8, squash: 1.35, size: 0.55 } },
+  lattice: { edge: 0.1, twist: 1.2, spin: 0.08, inflow: { count: 360, speed: 0.05, swirl: 1.2, squash: 1, size: 0.5 } },
+  editorial: { edge: 0.08, twist: 1.0, spin: 0.06, inflow: { count: 260, speed: 0.04, swirl: 0.9, squash: 1.2, size: 0.45 } },
+  organic: { edge: 0.2, twist: 1.9, spin: 0.15, inflow: { count: 380, speed: 0.07, swirl: 2.0, squash: 1, size: 0.6 } },
+  default: { edge: 0.12, twist: 1.6, spin: 0.14, inflow: { count: 400, speed: 0.07, swirl: 1.8, squash: 1, size: 0.5 } },
 };
 
 function seeded(seed: number) {
@@ -72,11 +46,12 @@ export interface PortalHandle {
   dispose: () => void;
 }
 
-export function createPortal(cfg: PortalConfig, place: PortalPlacement, pixelRatio: number): PortalHandle {
+export function createPortal(cfg: PortalConfig, place: PortalPlacement, pixelRatio: number, extras = 1): PortalHandle {
   const R = PORTAL_RADIUS * place.scale;
   const group = new THREE.Group();
   group.position.set(...place.position);
   const spec = VARIANTS[cfg.variant] ?? VARIANTS.default;
+  const size = R * 4.2;
   const color = new THREE.Color(cfg.color);
   const color2 = new THREE.Color(cfg.color2 ?? cfg.color);
   const intensity = cfg.intensity ?? 0.7;
@@ -94,6 +69,10 @@ export function createPortal(cfg: PortalConfig, place: PortalPlacement, pixelRat
     uOpacity: { value: 1 },
     uNear: { value: 0 },
     uFocus: { value: 0 },
+    uEdge: { value: spec.edge },
+    uTwist: { value: spec.twist },
+    uSpin: { value: spec.spin },
+    uHalf: { value: size / 2 },
     uB0: { value: null as THREE.Texture | null },
     uB1: { value: null as THREE.Texture | null },
     uB2: { value: null as THREE.Texture | null },
@@ -106,7 +85,6 @@ export function createPortal(cfg: PortalConfig, place: PortalPlacement, pixelRat
     uFn: { value: 0 },
     uFa: { value: new THREE.Vector4(1, 1, 1, 1) },
   };
-  const size = R * 3.2;
   const surface = new THREE.Mesh(
     new THREE.PlaneGeometry(size, size),
     new THREE.ShaderMaterial({
@@ -114,6 +92,7 @@ export function createPortal(cfg: PortalConfig, place: PortalPlacement, pixelRat
       fragmentShader: surfaceFragment,
       uniforms,
       transparent: true,
+      premultipliedAlpha: true,
       depthWrite: false,
       side: THREE.DoubleSide,
     }),
@@ -121,95 +100,43 @@ export function createPortal(cfg: PortalConfig, place: PortalPlacement, pixelRat
   surface.userData.portalIndex = place.index;
   group.add(surface);
 
-  // Light thrown into space around the portal: a soft radial falloff that reaches zero
-  const haloMat = new THREE.ShaderMaterial({
-    vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-    fragmentShader:
-      "uniform vec3 uColor; uniform float uOpacity; varying vec2 vUv; void main() { float r = length(vUv - 0.5) * 2.0; float a = pow(max(1.0 - r, 0.0), 2.6); gl_FragColor = vec4(uColor, a * uOpacity); }",
-    uniforms: { uColor: { value: color }, uOpacity: { value: 0.5 * intensity } },
+  // Matter spiralling in: (start angle, start radius in R, depth) per particle
+  const fl = spec.inflow;
+  const count = Math.round(fl.count * extras);
+  const rnd = seeded(Math.floor(place.position[2] * -1000) + place.index * 7919);
+  const ipos = new Float32Array(count * 3);
+  const iseed = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    ipos.set([rnd() * Math.PI * 2, 1.25 + Math.pow(rnd(), 1.6) * 1.5, (rnd() - 0.5) * 0.7 * R], i * 3);
+    iseed[i] = rnd();
+  }
+  const igeo = new THREE.BufferGeometry();
+  igeo.setAttribute("position", new THREE.BufferAttribute(ipos, 3));
+  igeo.setAttribute("aSeed", new THREE.BufferAttribute(iseed, 1));
+  const pointsMat = new THREE.ShaderMaterial({
+    vertexShader: pointsVertex,
+    fragmentShader: pointsFragment,
+    uniforms: {
+      uTime: { value: 0 },
+      uR: { value: R },
+      uMode: { value: 5 },
+      uSize: { value: fl.size },
+      uPixel: { value: pixelRatio },
+      uSpeed: { value: fl.speed },
+      uSwirl: { value: fl.swirl },
+      uSquash: { value: fl.squash },
+      uColor: { value: color.clone().lerp(new THREE.Color("#ffffff"), 0.35) },
+      uColor2: { value: color2 },
+      uOpacity: { value: 1 },
+    },
     transparent: true,
+    premultipliedAlpha: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   });
-  const halo = new THREE.Mesh(new THREE.PlaneGeometry(R * 7, R * 7), haloMat);
-  halo.position.z = -0.4;
-  halo.renderOrder = -1;
-  group.add(halo);
-
-  let points: THREE.Points | null = null;
-  let pointsMat: THREE.ShaderMaterial | null = null;
-  if (spec.extra) {
-    const e = spec.extra;
-    const rnd = seeded(Math.floor(place.position[2] * -1000) + place.index * 7919);
-    const pos = new Float32Array(e.count * 3);
-    const seed = new Float32Array(e.count);
-    for (let i = 0; i < e.count; i++) {
-      pos.set(e.spread(R, rnd), i * 3);
-      seed[i] = rnd();
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    geo.setAttribute("aSeed", new THREE.BufferAttribute(seed, 1));
-    pointsMat = new THREE.ShaderMaterial({
-      vertexShader: pointsVertex,
-      fragmentShader: pointsFragment,
-      uniforms: {
-        uTime: { value: 0 },
-        uR: { value: R },
-        uMode: { value: e.mode },
-        uSize: { value: e.size },
-        uPixel: { value: pixelRatio },
-        uColor: { value: cfg.variant === "particles" ? new THREE.Color("#f4f2ec") : color },
-        uColor2: { value: color2 },
-        uOpacity: { value: 1 },
-      },
-      transparent: true,
-      depthWrite: false,
-      blending: e.mode === 1 || e.mode === 3 ? THREE.NormalBlending : THREE.AdditiveBlending,
-    });
-    points = new THREE.Points(geo, pointsMat);
-    group.add(points);
-  }
-
-  let structure: THREE.LineSegments | null = null;
-  if (spec.structure === "hexprism") {
-    // A hexagonal prism drawn in thin lines, the portal's own scaffolding
-    const pts: number[] = [];
-    const ring = (z: number, r: number) =>
-      Array.from({ length: 6 }, (_, k) => {
-        const a = (k / 6) * Math.PI * 2 + Math.PI / 6;
-        return [Math.cos(a) * r, Math.sin(a) * r, z];
-      });
-    const a = ring(0.6, R * 1.16);
-    const b = ring(-1.4, R * 1.16);
-    const c = ring(-3.4, R * 0.9);
-    for (let k = 0; k < 6; k++) {
-      const n = (k + 1) % 6;
-      pts.push(...a[k], ...a[n], ...b[k], ...b[n], ...c[k], ...c[n], ...a[k], ...b[k], ...b[k], ...c[k]);
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
-    structure = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.55 }));
-    group.add(structure);
-  } else if (spec.structure === "frame") {
-    // Offset frames behind the print, like proofs stacked on a wall
-    const pts: number[] = [];
-    const rect = (w: number, h: number, x: number, y: number, z: number) => {
-      const c = [
-        [x - w, y - h, z],
-        [x + w, y - h, z],
-        [x + w, y + h, z],
-        [x - w, y + h, z],
-      ];
-      for (let k = 0; k < 4; k++) pts.push(...c[k], ...c[(k + 1) % 4]);
-    };
-    rect(R * 0.74, R, R * 0.12, -R * 0.1, -0.8);
-    rect(R * 0.74, R, R * 0.24, -R * 0.2, -1.6);
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
-    structure = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.6 }));
-    group.add(structure);
-  }
+  const points = new THREE.Points(igeo, pointsMat);
+  points.frustumCulled = false;
+  group.add(points);
 
   let loaded = false;
   const textures: THREE.Texture[] = [];
@@ -253,6 +180,7 @@ export function createPortal(cfg: PortalConfig, place: PortalPlacement, pixelRat
               uOpacity: { value: 0 },
             },
             transparent: true,
+            premultipliedAlpha: true,
             depthWrite: false,
             blending: THREE.AdditiveBlending,
           });
@@ -319,11 +247,8 @@ export function createPortal(cfg: PortalConfig, place: PortalPlacement, pixelRat
     uniforms.uOpacity.value = o.opacity;
     const s = 1 + uniforms.uHover.value * 0.035;
     surface.scale.setScalar(s);
-    haloMat.uniforms.uOpacity.value = 0.5 * intensity * o.opacity * (1 - o.near * 0.6) * (1 + uniforms.uHover.value * 0.5);
-    if (pointsMat) {
-      if (o.live) pointsMat.uniforms.uTime.value = time;
-      pointsMat.uniforms.uOpacity.value = o.opacity * (1 - o.near);
-    }
+    if (o.live) pointsMat.uniforms.uTime.value = time;
+    pointsMat.uniforms.uOpacity.value = o.opacity * (1 - o.near) * (0.55 + 0.45 * o.focus);
     if (cloudMat) {
       if (o.live) {
         cloudMat.uniforms.uTime.value = time;
@@ -337,21 +262,13 @@ export function createPortal(cfg: PortalConfig, place: PortalPlacement, pixelRat
       const op = cloudMat.uniforms.uOpacity;
       op.value += (o.opacity - op.value) * 0.05;
     }
-    if (structure) {
-      if (o.live) structure.rotation.z = time * 0.05;
-      (structure.material as THREE.LineBasicMaterial).opacity = 0.55 * o.opacity * (1 - o.near);
-    }
   };
 
   const dispose = () => {
     surface.geometry.dispose();
     (surface.material as THREE.Material).dispose();
-    halo.geometry.dispose();
-    haloMat.dispose();
-    points?.geometry.dispose();
-    pointsMat?.dispose();
-    structure?.geometry.dispose();
-    (structure?.material as THREE.Material | undefined)?.dispose();
+    igeo.dispose();
+    pointsMat.dispose();
     textures.forEach((t) => t.dispose());
     cloud?.geometry.dispose();
     cloudMat?.dispose();

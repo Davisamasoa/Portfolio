@@ -43,4 +43,4 @@ O motor não importa nenhum projeto. Ele recebe `ProjectDefinition[]` (dados pur
 
 ## Renderização
 
-Um único canvas WebGL. Os universos usam HTML e CSS (e, se quiserem, seu próprio canvas: o Sabbatai usa o espécime real). Enquanto um universo cobre a tela, o espaço para de renderizar.
+Um único canvas WebGL, em três passes: o fundo (céu e estrelas) numa textura; a composição, que curva esse fundo em volta dos portais e espalha a luz deles; e o primeiro plano (portais, poeira, marcos). O céu distante (faixa da galáxia, poeira escura, duas camadas de estrelas) é desenhado uma vez num cube map ao carregar. Estrelas com paralaxe e poeira que acompanha a câmera dão a sensação de movimento; com velocidade, a poeira vira rastro, o FOV abre um pouco e a câmera inclina de leve nas curvas. Os universos usam HTML e CSS (e, se quiserem, seu próprio canvas: o Sabbatai usa o espécime real). Enquanto um universo cobre a tela, o espaço para de renderizar.

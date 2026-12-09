@@ -7,7 +7,7 @@ import * as THREE from "three";
 import type { PortalConfig, PortalPlacement } from "../../core/types";
 import { APPROACH, aboutLandmark, arcLift, arcPose, diveTarget, segmentAt, viewAt, type CameraPose, type Journey, type Vec3 } from "../path";
 import { createPortal, type PortalHandle } from "../portals/factory";
-import { starsFragment, starsVertex } from "../portals/shaders";
+import { compositeFragment, compositeVertex, dustFragment, dustVertex, skyFragment, skyVertex, starsFragment, starsVertex } from "./shaders";
 import { QUALITY_PROFILE, type Quality } from "../quality";
 import { frame } from "../store";
 
@@ -128,19 +128,77 @@ function makeStars(count: number, zFrom: number, zTo: number, pixel: number) {
     uniforms: {
       uTime: { value: 0 },
       uPixel: { value: pixel },
-      uLens: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 0)) },
       uLight: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, 0, 9999)) },
       uLightCol: { value: Array.from({ length: 4 }, () => new THREE.Vector3()) },
-      uAspect: { value: 1 },
-      uWarp: { value: 0 },
     },
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
+    premultipliedAlpha: true,
   });
   const points = new THREE.Points(geo, mat);
   points.frustumCulled = false;
   return { points, mat };
+}
+
+/** Bakes the far sky into a cube map once: it has no parallax, so it never needs redrawing. */
+function bakeSky(renderer: THREE.WebGLRenderer, size: number) {
+  const target = new THREE.WebGLCubeRenderTarget(size, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+  const n = new THREE.Vector3(0.55, 0.85, -0.14).normalize();
+  const u = new THREE.Vector3().crossVectors(n, new THREE.Vector3(0, 0, 1)).normalize();
+  const mat = new THREE.ShaderMaterial({ vertexShader: skyVertex, fragmentShader: skyFragment, side: THREE.BackSide, depthWrite: false, uniforms: { uBandN: { value: n }, uBandU: { value: u } } });
+  const box = new THREE.Mesh(new THREE.BoxGeometry(10, 10, 10), mat);
+  const scene = new THREE.Scene();
+  scene.add(box);
+  const cam = new THREE.CubeCamera(0.1, 100, target);
+  cam.update(renderer, scene);
+  box.geometry.dispose();
+  mat.dispose();
+  return target;
+}
+
+function makeDust(count: number, box: number, pixel: number) {
+  const pos = new Float32Array(count * 3);
+  const seed = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    pos.set([(Math.random() - 0.5) * box, (Math.random() - 0.5) * box, (Math.random() - 0.5) * box], i * 3);
+    seed[i] = Math.random();
+  }
+  const uniforms = {
+    uCam: { value: new THREE.Vector3() },
+    uVel: { value: new THREE.Vector3() },
+    uBox: { value: box },
+    uPixel: { value: pixel },
+    uStreak: { value: 0.09 },
+    uSpeed: { value: 0 },
+    uLine: { value: 0 },
+    uLight: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, 0, 9999)) },
+    uLightCol: { value: Array.from({ length: 4 }, () => new THREE.Vector3()) },
+  };
+  const opts = { vertexShader: dustVertex, fragmentShader: dustFragment, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, premultipliedAlpha: true };
+  const motesGeo = new THREE.BufferGeometry();
+  motesGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  motesGeo.setAttribute("aSeed", new THREE.BufferAttribute(seed, 1));
+  motesGeo.setAttribute("aEnd", new THREE.BufferAttribute(new Float32Array(count), 1));
+  const motes = new THREE.Points(motesGeo, new THREE.ShaderMaterial({ ...opts, uniforms }));
+  // The same motes as segments: head where the mote is, tail behind along the velocity
+  const lpos = new Float32Array(count * 6);
+  const lseed = new Float32Array(count * 2);
+  const lend = new Float32Array(count * 2);
+  for (let i = 0; i < count; i++) {
+    lpos.set(pos.subarray(i * 3, i * 3 + 3), i * 6);
+    lpos.set(pos.subarray(i * 3, i * 3 + 3), i * 6 + 3);
+    lseed[i * 2] = lseed[i * 2 + 1] = seed[i];
+    lend[i * 2 + 1] = 1;
+  }
+  const linesGeo = new THREE.BufferGeometry();
+  linesGeo.setAttribute("position", new THREE.BufferAttribute(lpos, 3));
+  linesGeo.setAttribute("aSeed", new THREE.BufferAttribute(lseed, 1));
+  linesGeo.setAttribute("aEnd", new THREE.BufferAttribute(lend, 1));
+  const lineMat = new THREE.ShaderMaterial({ ...opts, uniforms: { ...uniforms, uLine: { value: 1 } } });
+  const lines = new THREE.LineSegments(linesGeo, lineMat);
+  motes.frustumCulled = lines.frustumCulled = false;
+  return { motes, lines, uniforms, dispose: () => [motesGeo, linesGeo, motes.material as THREE.Material, lineMat].forEach((x) => x.dispose()) };
 }
 
 export function createSpace(o: SpaceOptions): SpaceController {
@@ -149,8 +207,33 @@ export function createSpace(o: SpaceOptions): SpaceController {
 
   const renderer = new THREE.WebGLRenderer({ canvas: o.canvas, antialias: dpr < 1.5, alpha: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(dpr);
-  renderer.setClearColor(0x000000, 0);
+  renderer.setClearColor(0x000000, 1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.autoClear = false;
+
+  // Two passes: the background (sky and stars) into a texture, then drawn bent around the
+  // portals (composite), then the foreground (portals, dust, landmarks) on top
+  const sky = bakeSky(renderer, profile.sky);
+  const bgScene = new THREE.Scene();
+  bgScene.background = sky.texture;
+  const bgRT = new THREE.WebGLRenderTarget(2, 2, { depthBuffer: false });
+  const composite = new THREE.ShaderMaterial({
+    vertexShader: compositeVertex,
+    fragmentShader: compositeFragment,
+    depthTest: false,
+    depthWrite: false,
+    uniforms: {
+      tBg: { value: bgRT.texture },
+      uRes: { value: new THREE.Vector2(1, 1) },
+      uLens: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) },
+      uLensCol: { value: Array.from({ length: 4 }, () => new THREE.Vector3()) },
+      uWarp: { value: 0 },
+      uTime: { value: 0 },
+    },
+  });
+  const compScene = new THREE.Scene();
+  compScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), composite));
+  const compCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 260);
@@ -160,12 +243,14 @@ export function createSpace(o: SpaceOptions): SpaceController {
   const lastZ = o.portals.length ? o.portals[o.portals.length - 1].placement.position[2] : -40;
   const starCount = Math.min(profile.stars + o.portals.length * 600, profile.stars * 2.2);
   const stars = makeStars(Math.round(starCount), 20, lastZ - 120, dpr);
-  scene.add(stars.points);
+  bgScene.add(stars.points);
+  const dust = makeDust(profile.dust, 60, dpr);
+  scene.add(dust.motes, dust.lines);
   const landmark = makeLandmark(aboutLandmark(o.journey), dpr);
   scene.add(landmark.points);
 
   const portals: PortalHandle[] = o.portals.map(({ config, placement }) => {
-    const h = createPortal(config, placement, dpr);
+    const h = createPortal(config, placement, dpr, profile.extras);
     scene.add(h.group);
     return h;
   });
@@ -182,6 +267,10 @@ export function createSpace(o: SpaceOptions): SpaceController {
   const goalPos = new THREE.Vector3();
   const goalTarget = new THREE.Vector3();
   const goalQuat = new THREE.Quaternion();
+  const prevPos = new THREE.Vector3(...start);
+  const vel = new THREE.Vector3();
+  let roll = 0;
+  const lensK = o.portals.map(({ config }) => 0.55 + (config.intensity ?? 0.7) * 0.5);
   // A direct flight to a far place (a station), outside the scroll: see travelTo
   let jump: { k: number; dur: number; from: CameraPose; to: number; done: () => void } | null = null;
   const lookAt = new THREE.Vector3(0, 0, -10);
@@ -199,8 +288,9 @@ export function createSpace(o: SpaceOptions): SpaceController {
     w = o.canvas.clientWidth || window.innerWidth;
     h = o.canvas.clientHeight || window.innerHeight;
     renderer.setSize(w, h, false);
+    bgRT.setSize(Math.round(w * dpr * profile.bgScale), Math.round(h * dpr * profile.bgScale));
+    composite.uniforms.uRes.value.set(w, h);
     camera.aspect = w / h;
-    stars.mat.uniforms.uAspect.value = camera.aspect;
     camera.updateProjectionMatrix();
   };
   resize();
@@ -272,21 +362,30 @@ export function createSpace(o: SpaceOptions): SpaceController {
     tmp.set(ptr.x * 0.55 * sway, ptr.y * 0.32 * sway, 0);
     goalPos.add(tmp);
     goalTarget.addScaledVector(tmp, -0.6);
+    prevPos.copy(pos);
     pos.lerp(goalPos, 1 - Math.exp(-dt * 6));
     camera.position.copy(pos);
+    // Velocity (world units per second), smoothed: drives streaks, smear and breathing
+    vel.lerp(tmp.subVectors(pos, prevPos).divideScalar(Math.max(dt, 1e-3)), 1 - Math.exp(-dt * 8));
+    const speed = vel.length();
     lookAt.copy(goalTarget);
     m.lookAt(pos, goalTarget, up);
     goalQuat.setFromRotationMatrix(m);
     quat.slerp(goalQuat, 1 - Math.exp(-dt * 5));
     camera.quaternion.copy(quat);
-    const fov = baseFov() + near * near * 14;
+    // Bank a touch into sideways motion, like a craft, never enough to unsettle
+    right.set(1, 0, 0).applyQuaternion(quat);
+    roll += (THREE.MathUtils.clamp(-vel.dot(right) * 0.004, -0.03, 0.03) * (o.reducedMotion ? 0 : 1) - roll) * (1 - Math.exp(-dt * 3));
+    camera.rotateZ(roll);
+    const fov = baseFov() + near * near * 14 + Math.min(speed * 0.12, 5);
     if (Math.abs(camera.fov - fov) > 0.01) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
     }
 
     // Portals: detail by distance, light and lensing from the nearest
-    const lens = stars.mat.uniforms.uLens.value as THREE.Vector4[];
+    const lens = composite.uniforms.uLens.value as THREE.Vector4[];
+    const lensCol = composite.uniforms.uLensCol.value as THREE.Vector3[];
     const light = stars.mat.uniforms.uLight.value as THREE.Vector3[];
     const lightCol = stars.mat.uniforms.uLightCol.value as THREE.Vector3[];
     let k = 0;
@@ -307,9 +406,12 @@ export function createSpace(o: SpaceOptions): SpaceController {
         const s = project(i);
         tmp.copy(p.group.position).applyMatrix4(camera.matrixWorldInverse);
         if (s) {
-          lens[k].set((s.x / w) * 2 - 1, -((s.y / h) * 2 - 1), (s.r / h) * 2 * 0.9 * opacity, -tmp.z);
+          // Lensing grows with the portal on screen; its light reaches further as we close in
+          const close = Math.min(1, Math.max(0, (30 - d) / 24));
+          lens[k].set(s.x / w, 1 - s.y / h, s.r / h, opacity * lensK[i]);
+          lensCol[k].set(colors[i].r, colors[i].g, colors[i].b).multiplyScalar(opacity * (0.25 + close * 0.9) * 0.55);
           light[k].copy(p.group.position);
-          lightCol[k].set(colors[i].r, colors[i].g, colors[i].b).multiplyScalar(opacity);
+          lightCol[k].set(colors[i].r, colors[i].g, colors[i].b).multiplyScalar(opacity * (0.5 + close));
           k++;
         }
       }
@@ -317,7 +419,8 @@ export function createSpace(o: SpaceOptions): SpaceController {
       const label = labels[i];
       if (label) {
         tmp.set(p.group.position.x, p.group.position.y - p.radius * 1.22, p.group.position.z).project(camera);
-        const focus = (i === seg && u < APPROACH + 0.12) || (u < 0.3 && i > seg && i <= seg + 2);
+        // The opening is a title card: names appear once the journey starts
+        const focus = t > 0.22 && ((i === seg && u < APPROACH + 0.12) || (u < 0.3 && i > seg && i <= seg + 2));
         const show = visible && focus && tmp.z < 1 && d > 4 && near < 0.25 ? Math.min(1, Math.max(0, (40 - d) / 14)) : 0;
         // Kept clear of the floating nav at the bottom
         const ly = Math.min((-tmp.y * 0.5 + 0.5) * h, h - 150);
@@ -329,12 +432,21 @@ export function createSpace(o: SpaceOptions): SpaceController {
     }
     for (; k < 4; k++) {
       lens[k].set(0, 0, 0, 0);
+      lensCol[k].set(0, 0, 0);
       lightCol[k].set(0, 0, 0);
     }
 
-    const speed = Math.abs(t - prevT) / Math.max(dt, 1e-3);
     prevT = t;
-    stars.mat.uniforms.uWarp.value += (Math.min(speed * 0.5, 1) - stars.mat.uniforms.uWarp.value) * 0.1;
+    composite.uniforms.uWarp.value = Math.min(Math.max(speed - 12, 0) / 40, 1) * (o.reducedMotion ? 0 : 1);
+    composite.uniforms.uTime.value = time;
+    const du = dust.uniforms;
+    du.uCam.value.copy(pos);
+    du.uVel.value.copy(vel);
+    du.uSpeed.value = speed;
+    for (let j = 0; j < 4; j++) {
+      du.uLight.value[j].copy(light[j]);
+      du.uLightCol.value[j].copy(lightCol[j]);
+    }
     stars.mat.uniforms.uTime.value = time;
     landmark.mat.uniforms.uTime.value = time;
     landmark.points.rotation.y = time * 0.05;
@@ -347,6 +459,12 @@ export function createSpace(o: SpaceOptions): SpaceController {
       o.stage.style.setProperty("--tint-a", a.toFixed(3));
     }
 
+    renderer.setRenderTarget(bgRT);
+    renderer.clear();
+    renderer.render(bgScene, camera);
+    renderer.setRenderTarget(null);
+    renderer.clear();
+    renderer.render(compScene, compCam);
     renderer.render(scene, camera);
 
     // Adapt resolution when frames run long
@@ -420,6 +538,10 @@ export function createSpace(o: SpaceOptions): SpaceController {
       portals.forEach((p) => p.dispose());
       stars.points.geometry.dispose();
       stars.mat.dispose();
+      dust.dispose();
+      sky.dispose();
+      bgRT.dispose();
+      composite.dispose();
       landmark.points.geometry.dispose();
       landmark.mat.dispose();
       renderer.dispose();

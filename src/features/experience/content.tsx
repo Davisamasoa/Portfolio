@@ -9,23 +9,26 @@ import type { ProjectDefinition } from "@/core/types";
 const t = dictionaries.pt;
 
 export function Hero({ count }: { count: number }) {
+  const makes = t.manifest.makes.items.join(", ").replace(/, ([^,]*)$/, " e $1").toLowerCase();
   return (
     <div className="hero-wrap" id="topo">
-      <p className="hero-lede">
-        <strong>{t.hero.role}</strong> em {t.hero.location}. Faço {t.manifest.makes.items.join(", ").replace(/, ([^,]*)$/, " e $1").toLowerCase()}.
-      </p>
-      <div className="hero-meta">
-        <span>
-          <b>Um portfólio.</b> {count} dimensões.
-        </span>
+      <div className="hero-title">
+        <p className="hero-kicker">
+          {t.hero.role} em {t.hero.location}
+        </p>
+        <h1 className="hero-name">
+          <span>Davi</span> <span>Machado</span>
+        </h1>
+      </div>
+      <div className="hero-side">
+        <p className="hero-lede">Faço {makes}.</p>
+        <p className="hero-count">
+          <b>Um portfólio,</b> {count} dimensões.
+        </p>
         <span className="hero-scroll">
           Role para viajar <i aria-hidden />
         </span>
       </div>
-      <h1 className="hero-name">
-        <span>Davi</span>
-        <span>Machado</span>
-      </h1>
     </div>
   );
 }

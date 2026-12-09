@@ -36,3 +36,10 @@ Ainda não medido: Lighthouse (precisa de build de produção e da ferramenta in
 
 - Testes de integração e e2e (Playwright) ainda não existem; os unitários cobrem layout, percurso, estados e validação.
 - O hero não tem uma imagem estática de fallback para LCP: o texto é o LCP.
+
+## Custo dos efeitos
+
+- O céu distante é assado uma vez num cube map (1024, 768 ou 512 por face conforme o nível): por quadro custa só uma amostra.
+- O fundo é desenhado numa textura de tela (escala 1, 0,85 ou 0,75) e composto com a lente dos até 4 portais mais próximos.
+- Poeira: 1400, 800 ou 400 partículas, desenhadas como pontos e como rastros.
+- Partículas sugadas pelos portais escalam com `extras` do nível.
