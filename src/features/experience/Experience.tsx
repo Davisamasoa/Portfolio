@@ -69,7 +69,17 @@ export function Experience({ projects, initial, basePath, projectBase, children,
   }, [projects]);
   const index = useCallback((slug: string | null) => projects.findIndex((p) => p.slug === slug), [projects]);
 
-  const segPx = () => window.innerHeight * SEGMENT_VH;
+  // Measured from the track itself, in svh: on a phone innerHeight changes as the browser's
+  // bar folds, and with it the far stops (contact) ended up past the end of the page
+  const unitRef = useRef<HTMLDivElement>(null);
+  const segPx = () => unitRef.current?.getBoundingClientRect().height || window.innerHeight * SEGMENT_VH;
+  /** Progress the page is scrolled to. The very end is always the last stop. */
+  const progress = () => {
+    const last = journey.length + TAIL;
+    const end = document.documentElement.scrollHeight - window.innerHeight;
+    if (end > 0 && window.scrollY >= end - 2) return last;
+    return Math.min(window.scrollY / segPx(), last);
+  };
   const scrollToT = (t: number) => window.scrollTo(0, t * segPx());
 
   const lock = (on: boolean) => {
@@ -154,7 +164,7 @@ export function Experience({ projects, initial, basePath, projectBase, children,
     dest.current = to;
     dispatch({ type: "FLY", id });
     flight.current?.kill();
-      const from = window.scrollY / segPx();
+      const from = progress();
       const proxy = { t: from };
       flight.current = gsap.to(proxy, {
         t: to,
@@ -183,7 +193,7 @@ export function Experience({ projects, initial, basePath, projectBase, children,
    */
   const flyTo = useCallback(
     (id: string, to: number) => {
-      const from = window.scrollY / segPx();
+      const from = progress();
       const off = journey.length + 0.3;
       dest.current = to;
       if (from < off && to < off) return travel(id, to, () => dispatch({ type: "CANCEL" }));
@@ -224,7 +234,7 @@ export function Experience({ projects, initial, basePath, projectBase, children,
       const s = getState();
       if (jumping.current || (s.phase !== "space" && s.phase !== "approaching")) return;
       // Mid-flight, count from where it is heading, so turning back works at once
-      const at = flight.current ? dest.current : window.scrollY / segPx();
+      const at = flight.current ? dest.current : progress();
       const to = nextStop(journey, at, dir);
       if (to !== null) flyTo("stop", to);
     },
@@ -254,7 +264,7 @@ export function Experience({ projects, initial, basePath, projectBase, children,
         return;
       }
       if (s.phase === "exiting") return;
-      const t = window.scrollY / segPx();
+      const t = progress();
       const inView = segmentAt(journey, t) === i && Math.abs(t - viewProgress(i)) < 0.15;
       if (inView) enter(i);
       else look(i);
@@ -336,7 +346,7 @@ export function Experience({ projects, initial, basePath, projectBase, children,
     const onScroll = () => {
       const s = getState();
       if (s.phase === "universe" || s.phase === "entering" || s.phase === "exiting" || jumping.current) return;
-      const t = window.scrollY / segPx();
+      const t = progress();
       frame.goal = t;
       const seg = segmentAt(journey, t);
       if (t - seg > APPROACH * 0.4) preloadUniverse(projects[seg]?.universe?.component);
@@ -408,7 +418,7 @@ export function Experience({ projects, initial, basePath, projectBase, children,
     let settleTimer = 0;
     const settle = () => {
       if (isBusy() || flight.current) return;
-      const to = nearestStop(journey, window.scrollY / segPx());
+      const to = nearestStop(journey, progress());
       const end = document.documentElement.scrollHeight - window.innerHeight;
       if (Math.abs(window.scrollY - Math.min(to * segPx(), end)) > 2) travel("stop", to, () => dispatch({ type: "CANCEL" }));
     };
@@ -417,10 +427,12 @@ export function Experience({ projects, initial, basePath, projectBase, children,
       settleTimer = window.setTimeout(settle, 160);
     };
     // Scroll is measured in viewport heights: a new height would leave the page between stops
-    let rest = window.innerHeight;
+    let rest = segPx();
     const onResize = () => {
-      const t = window.scrollY / (rest * SEGMENT_VH);
-      rest = window.innerHeight;
+      const next = segPx();
+      if (Math.abs(next - rest) < 1) return; // only the browser's bar moved
+      const t = window.scrollY / rest;
+      rest = next;
       if (!isBusy()) scrollToT(nearestStop(journey, t));
     };
     const onMove = (e: PointerEvent) => {
@@ -434,8 +446,8 @@ export function Experience({ projects, initial, basePath, projectBase, children,
       const scrollKey = ["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End"].includes(e.key);
       if (scrollKey && s.phase !== "universe" && s.phase !== "space") e.preventDefault();
       if (s.phase !== "space" || (e.target as HTMLElement)?.closest?.("input, textarea, [role=dialog]")) return;
-      const seg = segmentAt(journey, window.scrollY / segPx());
-      const u = window.scrollY / segPx() - seg;
+      const seg = segmentAt(journey, progress());
+      const u = progress() - seg;
       const onControl = (e.target as HTMLElement)?.closest?.("button, a");
       const dir = e.key === "ArrowDown" || e.key === "PageDown" || (e.key === " " && !e.shiftKey && !onControl) ? 1 : e.key === "ArrowUp" || e.key === "PageUp" || (e.key === " " && !onControl) ? -1 : 0;
       if (dir) {
@@ -540,6 +552,7 @@ export function Experience({ projects, initial, basePath, projectBase, children,
               >
                 <span className="dim-label-name">{p.name}</span>
                 <span className="dim-label-cat">{p.category}</span>
+                <span className="dim-label-tap">Toque no portal para entrar</span>
                 <span className="dim-label-enter" aria-hidden>
                   Ver apresentação
                 </span>
@@ -555,8 +568,11 @@ export function Experience({ projects, initial, basePath, projectBase, children,
           <div ref={contactRef} className="dim-section" style={{ visibility: "hidden", opacity: 0 }}>
             {outro}
           </div>
-          {/* Scrolls exactly to the last section: the journey, then the turns (TAIL) */}
-          <div className="dim-track" style={{ height: `calc(${(journey.length + TAIL) * SEGMENT_VH * 100}svh + 100svh)` }} aria-hidden />
+          {/* Scrolls to the last section: the journey, then the turns (TAIL). The final screen is
+              lvh, so the last stop is within reach whether the browser's bar is open or folded */}
+          <div className="dim-track" style={{ height: `calc(${(journey.length + TAIL) * SEGMENT_VH * 100}svh + 100lvh)` }} aria-hidden>
+            <div ref={unitRef} style={{ height: `${SEGMENT_VH * 100}svh` }} />
+          </div>
         </>
       )}
 

@@ -5,7 +5,7 @@
  */
 import * as THREE from "three";
 import type { PortalConfig, PortalPlacement } from "../../core/types";
-import { APPROACH, arcLift, arcPose, diveTarget, sectionProgress, segmentAt, viewAt, type CameraPose, type Journey, type Vec3 } from "../path";
+import { APPROACH, arcLift, arcPose, diveTarget, fitBack, sectionProgress, segmentAt, viewAt, type CameraPose, type Journey, type Vec3 } from "../path";
 import { createPortal, type PortalHandle } from "../portals/factory";
 import { makeConstellation, type ConstellationItem } from "./constellation";
 import { makeSun } from "./sun";
@@ -264,6 +264,8 @@ export function createSpace(o: SpaceOptions): SpaceController {
   const ndc = new THREE.Vector2();
   const surfaces = portals.map((p) => p.surface);
 
+  // Touch screens carry one more line in the label (see .dim-label-tap)
+  const touch = window.matchMedia("(hover: none)").matches;
   let w = 1;
   let h = 1;
   const resize = () => {
@@ -339,6 +341,9 @@ export function createSpace(o: SpaceOptions): SpaceController {
     }
     goalPos.set(...pose.position);
     goalTarget.set(...pose.target);
+    // Narrow screens: step back until the whole portal is in view, sides included
+    const back = jump ? 0 : fitBack(o.journey, t, Math.tan(THREE.MathUtils.degToRad(baseFov() / 2)) * camera.aspect);
+    if (back > 0) goalPos.addScaledVector(tmp.subVectors(goalPos, goalTarget).normalize(), back);
     if (di >= 0 && frame.dive > 0) {
       const k = frame.dive * frame.dive * (1.6 - 0.6 * frame.dive);
       const p = o.portals[di].placement;
@@ -425,7 +430,7 @@ export function createSpace(o: SpaceOptions): SpaceController {
         const focus = t > 0.22 && ((i === seg && u < APPROACH + 0.12) || (u < 0.3 && i > seg && i <= seg + 2));
         const show = visible && focus && tmp.z < 1 && d > 4 && near < 0.25 ? Math.min(1, Math.max(0, (40 - d) / 14)) : 0;
         // Kept clear of the floating nav at the bottom
-        const ly = Math.min((-tmp.y * 0.5 + 0.5) * h, h - 176);
+        const ly = Math.min((-tmp.y * 0.5 + 0.5) * h, h - (touch ? 200 : 176));
         // Written only when they change: style writes every frame cost layout on slow phones
         const vis = show > 0.02;
         const prev = labelState[i];

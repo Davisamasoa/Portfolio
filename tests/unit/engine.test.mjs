@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { defaultLayout, hash01, layoutPortals } from "../../src/engine/layout.ts";
 import { initialState, transition } from "../../src/engine/machine.ts";
 import { createWheelGesture } from "../../src/engine/gesture.ts";
-import { APPROACH, PORTAL_RADIUS, SECTIONS, TAIL, createJourney, diveTarget, nearestStop, nextStop, poseAt, sectionAt, sectionProgress, segmentAt, stations, stops, viewAt, viewProgress } from "../../src/engine/path.ts";
+import { APPROACH, PORTAL_RADIUS, SECTIONS, TAIL, createJourney, diveTarget, fitBack, nearestStop, nextStop, poseAt, sectionAt, sectionProgress, segmentAt, stations, stops, viewpoint, viewAt, viewProgress } from "../../src/engine/path.ts";
 import { neighbours, sortProjects, validateProjects } from "../../src/projects/validate.ts";
 
 const fake = (n) => Array.from({ length: n }, (_, i) => ({ id: `p-${i}`, featured: i % 3 === 0 }));
@@ -189,4 +189,29 @@ test("wheel: a flick with inertia is one step; a new gesture is another", () => 
   // A panel's leftover inertia does not move the page
   g.hold(30, now + 1000);
   assert.equal(g.push(30, now + 1016, false), 0);
+});
+
+test("narrow screens: the portal in view fits the width; wide ones are left alone", () => {
+  const j = createJourney(layoutPortals(fake(6)));
+  const half = (fov, aspect) => Math.tan((fov * Math.PI) / 360) * aspect;
+  j.portals.forEach((p, i) => {
+    const v = viewpoint(p);
+    const d = Math.hypot(...v.map((x, k) => x - p.position[k]));
+    for (const aspect of [320 / 568, 360 / 800, 390 / 844, 430 / 932]) {
+      const dist = d + fitBack(j, viewProgress(i), half(64, aspect));
+      assert.ok(dist * half(64, aspect) >= PORTAL_RADIUS * p.scale * 1.15, `portal ${i} at ${aspect}`);
+    }
+    assert.equal(fitBack(j, viewProgress(i), half(48, 16 / 9)), 0);
+  });
+});
+
+test("wheel: inertia with a stall in the middle is still one step", () => {
+  const g = createWheelGesture();
+  let now = 0;
+  let steps = 0;
+  let i = 0;
+  for (let d = 90; d > 1; d *= 0.93) steps += Math.abs(g.push(d, (now += ++i % 9 ? 16 : 300), false));
+  assert.equal(steps, 1);
+  // The same strength again after a short pause is a new gesture
+  assert.equal(g.push(60, now + 200, false), 1);
 });

@@ -211,3 +211,21 @@ export function nextStop(j: Journey, t: number, dir: 1 | -1): number | null {
 export function nearestStop(j: Journey, t: number): number {
   return stops(j).reduce((a, b) => (Math.abs(b - t) < Math.abs(a - t) ? b : a));
 }
+
+/**
+ * How much further back the camera stands at progress t so the portal in view fits the
+ * width of a narrow screen, rim included. 0 on screens where it already fits.
+ * `halfWidth`: half the visible width at distance 1, tan(fov / 2) * aspect.
+ */
+export function fitBack(j: Journey, t: number, halfWidth: number): number {
+  if (!j.length || t <= 0 || t >= j.length) return 0;
+  const i = segmentAt(j, t);
+  const u = t - i;
+  const p = j.portals[i];
+  const v = viewpoint(p);
+  const d = Math.hypot(v[0] - p.position[0], v[1] - p.position[1], v[2] - p.position[2]);
+  const need = (PORTAL_RADIUS * p.scale * 1.16) / halfWidth;
+  // Full at the stop, gone by the time the camera passes the portal
+  const w = u < APPROACH ? smooth(clamp01(u / APPROACH)) : 1 - smooth(clamp01((u - APPROACH) / (1 - APPROACH)));
+  return Math.max(0, need - d) * w;
+}

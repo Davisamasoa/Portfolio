@@ -74,6 +74,10 @@ html:has(.dim) { background: #03040a; }
   letter-spacing: 0.02em;
   color: var(--ink-3);
 }
+/* Touch has no cursor to say the portal itself opens */
+.dim-label-tap { display: none; margin-top: 4px; font-size: 13px; color: var(--ink); opacity: 0; transition: opacity 0.35s; }
+.dim-label[data-ready] .dim-label-tap { opacity: 1; }
+@media (hover: none) { .dim-label-tap { display: block; } }
 .dim-label-enter {
   display: inline-flex;
   gap: 6px;
