@@ -8,7 +8,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ProjectDefinition } from "@/core/types";
 import { layoutPortals } from "@/engine/layout";
-import { APPROACH, TAIL, createJourney, sectionAt, sectionProgress, segmentAt, viewProgress, type Section } from "@/engine/path";
+import { APPROACH, TAIL, createJourney, nearestStop, nextStop, sectionAt, sectionProgress, segmentAt, viewProgress, type Section } from "@/engine/path";
+import { createWheelGesture } from "@/engine/gesture";
 import { detectQuality, type Quality } from "@/engine/quality";
 import type { SpaceController } from "@/engine/space/scene";
 import { dispatch, frame, getState, useExperience } from "@/engine/store";
@@ -54,6 +55,8 @@ export function Experience({ projects, initial, basePath, projectBase, children,
   const space = useRef<SpaceController | null>(null);
   const layer = useRef<UniverseLayerHandle>(null);
   const flight = useRef<gsap.core.Tween | null>(null);
+  /** Progress the current flight is heading for. */
+  const dest = useRef(0);
   const state = useExperience();
 
   const placements = useMemo(() => layoutPortals(projects), [projects]);
@@ -144,6 +147,7 @@ export function Experience({ projects, initial, basePath, projectBase, children,
 
   /** Fly to journey progress `to`, heading for portal i. The flight crosses other portals without opening them. */
   const travel = useCallback((id: string, to: number, onDone?: () => void) => {
+    dest.current = to;
     dispatch({ type: "FLY", id });
     flight.current?.kill();
       const from = window.scrollY / segPx();
@@ -173,35 +177,54 @@ export function Experience({ projects, initial, basePath, projectBase, children,
    * the about and contact stations lie off it, so the camera flies straight there on an
    * arc and their panels only show on arrival.
    */
+  const flyTo = useCallback(
+    (id: string, to: number) => {
+      const from = window.scrollY / segPx();
+      const off = journey.length + 0.3;
+      dest.current = to;
+      if (from < off && to < off) return travel(id, to, () => dispatch({ type: "CANCEL" }));
+      if (!space.current) return;
+      flight.current?.kill();
+      flight.current = null;
+      dispatch({ type: "FLY", id });
+      jumping.current = true;
+      setSection(sectionAt(journey, to));
+      // What is on screen fades as the camera leaves
+      gsap.to([heroRef.current, aboutRef.current, contactRef.current].filter(Boolean), { opacity: 0, duration: 0.35, ease: "power1.out" });
+      scrollToT(to);
+      space.current.travelTo(to, Math.min(2.2 + Math.abs(to - from) * 0.12, 3.4), () => {
+        jumping.current = false;
+        dispatch({ type: "CANCEL" });
+        const root = rootRef.current;
+        root?.setAttribute("data-arriving", "");
+        syncRef.current();
+        window.setTimeout(() => root?.removeAttribute("data-arriving"), 800);
+      });
+    },
+    [journey, travel],
+  );
+
   const toSection = useCallback(
     (id: Section) => {
-      const to = sectionProgress(journey, id);
-      const go2 = () => {
-        const from = window.scrollY / segPx();
-        const off = journey.length + 0.3;
-        if (from < off && to < off) return travel(`section:${id}`, to, () => dispatch({ type: "CANCEL" }));
-        if (!space.current) return;
-        flight.current?.kill();
-        dispatch({ type: "FLY", id: `section:${id}` });
-        jumping.current = true;
-        setSection(id);
-        // What is on screen fades as the camera leaves
-        gsap.to([heroRef.current, aboutRef.current, contactRef.current].filter(Boolean), { opacity: 0, duration: 0.35, ease: "power1.out" });
-        scrollToT(to);
-        space.current.travelTo(to, Math.min(2.2 + Math.abs(to - from) * 0.12, 3.4), () => {
-          jumping.current = false;
-          dispatch({ type: "CANCEL" });
-          const root = rootRef.current;
-          root?.setAttribute("data-arriving", "");
-          syncRef.current();
-          window.setTimeout(() => root?.removeAttribute("data-arriving"), 800);
-        });
-      };
+      const go2 = () => flyTo(`section:${id}`, sectionProgress(journey, id));
       const s = getState();
       if (s.phase === "universe" || s.phase === "entering") return leave(false, go2);
       if (s.phase === "space" || s.phase === "approaching") go2();
     },
-    [journey, leave, travel],
+    [journey, leave, flyTo],
+  );
+
+  /** One gesture, one stop: the next or previous resting place, never anywhere between. */
+  const step = useCallback(
+    (dir: 1 | -1) => {
+      const s = getState();
+      if (jumping.current || (s.phase !== "space" && s.phase !== "approaching")) return;
+      // Mid-flight, count from where it is heading, so turning back works at once
+      const at = flight.current ? dest.current : window.scrollY / segPx();
+      const to = nextStop(journey, at, dir);
+      if (to !== null) flyTo("stop", to);
+    },
+    [journey, flyTo],
   );
 
   /** Fly to the view in front of portal i, without entering. */
@@ -340,12 +363,61 @@ export function Experience({ projects, initial, basePath, projectBase, children,
     };
     onScroll();
     syncRef.current = onScroll;
-    const onWheel = () => {
-      // A hand on the wheel cancels a scripted flight
-      if (getState().phase === "approaching" && flight.current) {
-        flight.current.kill();
-        dispatch({ type: "CANCEL" });
+    // ---- stops: the page rests only at the opening, in front of a portal, at about or at contact
+    const gesture = createWheelGesture();
+    const inUniverse = () => getState().phase === "universe";
+    const isBusy = () => jumping.current || getState().phase !== "space";
+    /** Something under the pointer (a tall panel on a small screen) that can still scroll that way. */
+    const scrollsInside = (target: EventTarget | null, dir: number) => {
+      for (let el = target as HTMLElement | null; el && el !== document.body; el = el.parentElement) {
+        if (el.scrollHeight <= el.clientHeight + 1 || !/auto|scroll/.test(getComputedStyle(el).overflowY)) continue;
+        if (dir > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 1 : el.scrollTop > 0) return true;
       }
+      return false;
+    };
+    const onWheel = (e: WheelEvent) => {
+      if (inUniverse() || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      if (scrollsInside(e.target, e.deltaY)) return gesture.hold(e.deltaY, e.timeStamp);
+      e.preventDefault();
+      const dir = gesture.push(e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY, e.timeStamp, isBusy());
+      if (dir) step(dir);
+    };
+    let touchY: number | null = null;
+    const onTouchStart = (e: TouchEvent) => {
+      touchY = e.touches.length === 1 && !inUniverse() ? e.touches[0].clientY : null;
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      if (inUniverse() || e.touches.length !== 1) return;
+      const dy = touchY === null ? 0 : touchY - e.touches[0].clientY;
+      if (touchY !== null && scrollsInside(e.target, dy)) {
+        touchY = null;
+        return;
+      }
+      // Pulling down at the opening stays native (pull to refresh)
+      if (dy < 0 && window.scrollY <= 0 && !isBusy()) return;
+      if (e.cancelable) e.preventDefault();
+      if (Math.abs(dy) < 36) return;
+      touchY = null; // one step per touch
+      step(dy > 0 ? 1 : -1);
+    };
+    // Whatever else moves the page (dragging the scrollbar) settles on the nearest stop
+    let settleTimer = 0;
+    const settle = () => {
+      if (isBusy() || flight.current) return;
+      const to = nearestStop(journey, window.scrollY / segPx());
+      const end = document.documentElement.scrollHeight - window.innerHeight;
+      if (Math.abs(window.scrollY - Math.min(to * segPx(), end)) > 2) travel("stop", to, () => dispatch({ type: "CANCEL" }));
+    };
+    const onSettle = () => {
+      window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(settle, 160);
+    };
+    // Scroll is measured in viewport heights: a new height would leave the page between stops
+    let rest = window.innerHeight;
+    const onResize = () => {
+      const t = window.scrollY / (rest * SEGMENT_VH);
+      rest = window.innerHeight;
+      if (!isBusy()) scrollToT(nearestStop(journey, t));
     };
     const onMove = (e: PointerEvent) => {
       frame.px = (e.clientX / window.innerWidth) * 2 - 1;
@@ -354,9 +426,23 @@ export function Experience({ projects, initial, basePath, projectBase, children,
     const onKey = (e: KeyboardEvent) => {
       const s = getState();
       if (e.key === "Escape" && s.phase === "universe") return leave(false);
+      // The browser's own key scrolling would stop anywhere: these keys move by stops
+      const scrollKey = ["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End"].includes(e.key);
+      if (scrollKey && s.phase !== "universe" && s.phase !== "space") e.preventDefault();
       if (s.phase !== "space" || (e.target as HTMLElement)?.closest?.("input, textarea, [role=dialog]")) return;
       const seg = segmentAt(journey, window.scrollY / segPx());
       const u = window.scrollY / segPx() - seg;
+      const onControl = (e.target as HTMLElement)?.closest?.("button, a");
+      const dir = e.key === "ArrowDown" || e.key === "PageDown" || (e.key === " " && !e.shiftKey && !onControl) ? 1 : e.key === "ArrowUp" || e.key === "PageUp" || (e.key === " " && !onControl) ? -1 : 0;
+      if (dir) {
+        if (scrollsInside(e.target, dir)) return;
+        e.preventDefault();
+        return step(dir);
+      }
+      if (e.key === "Home" || e.key === "End") {
+        e.preventDefault();
+        return toSection(e.key === "Home" ? "inicio" : "contato");
+      }
       if (e.key === "ArrowRight") {
         e.preventDefault();
         look(u >= APPROACH - 0.05 ? seg + 1 : seg);
@@ -372,8 +458,11 @@ export function Experience({ projects, initial, basePath, projectBase, children,
       else if (!slug && (s.phase === "universe" || s.phase === "entering")) leave(false);
     };
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("wheel", onWheel, { passive: true });
-    window.addEventListener("touchstart", onWheel, { passive: true });
+    window.addEventListener("scroll", onSettle, { passive: true });
+    window.addEventListener("resize", onResize);
+    window.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: false });
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("keydown", onKey);
     window.addEventListener("popstate", onPop);
@@ -393,15 +482,19 @@ export function Experience({ projects, initial, basePath, projectBase, children,
     window.addEventListener("dim:go", onGoTo);
     return () => {
       window.removeEventListener("scroll", onScroll);
+      window.clearTimeout(settleTimer);
+      window.removeEventListener("scroll", onSettle);
+      window.removeEventListener("resize", onResize);
       window.removeEventListener("wheel", onWheel);
-      window.removeEventListener("touchstart", onWheel);
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchmove", onTouchMove);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("popstate", onPop);
       window.removeEventListener("dim:lit", onLit);
       window.removeEventListener("dim:go", onGoTo);
     };
-  }, [quality, journey, projects, techs, enter, leave, go, look, index, projectPath]);
+  }, [quality, journey, projects, techs, enter, leave, go, look, step, travel, toSection, index, projectPath]);
 
   // Click and hover on the canvas
   const onStageMove = (e: React.PointerEvent) => {

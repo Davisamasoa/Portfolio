@@ -30,7 +30,16 @@ Ambiente: MacBook (Apple Silicon), Chrome do painel do app, servidor de desenvol
 |---|---|---|
 | 24 projetos (18 fictícios), câmera no meio da viagem | 16,7 ms | 17,6 ms |
 
-Ainda não medido: Lighthouse (precisa de build de produção e da ferramenta instalada), celular real, INP e LCP.
+Lighthouse 12 (celular simulado, build de produção local, 2026-12-16):
+
+| Página | Nota | LCP | TBT | Peso |
+|---|---|---|---|---|
+| `/` antes (1 medição) | 52 | 5,3 s | 1.880 ms | 3.575 KiB |
+| `/` depois (3 medições) | 97 a 98 | 2,5 s | 30 a 70 ms | 1.426 KiB |
+| `/projects/passus` antes (1 medição) | 80 | 5,4 s | 30 ms | 1.831 KiB |
+| `/projects/passus` depois (3 medições) | 86 | 4,2 s | 30 ms | 567 KiB |
+
+Ainda não medido: celular real, site publicado e INP.
 
 ## Limitações conhecidas
 
@@ -50,3 +59,7 @@ Ainda não medido: Lighthouse (precisa de build de produção e da ferramenta in
 - No shader do portal, o ruído caro só é calculado onde aparece: o tremor perto do contorno, o filamento perto da borda e o redemoinho até onde ainda passa de um degrau de cor de 8 bits. A borda vazia do plano é descartada.
 - Imagens dos portais decodificadas fora da thread principal (`ImageBitmapLoader`) e enviadas à GPU ao chegar, antes de o portal aparecer.
 - Estilos do DOM (rótulos dos portais, cor do espaço) só são escritos quando mudam.
+- Shaders compilados com `compileAsync` antes do primeiro quadro, sem travar a página.
+- Capas e texturas em WebP; os JPG de `public/work/` ficam para as imagens de compartilhamento.
+- Fontes dos universos sem preload: só baixam quando o universo abre.
+- Nuvem de pontos em Int16 (metade do tamanho de Float32).

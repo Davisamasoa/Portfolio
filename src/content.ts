@@ -188,7 +188,7 @@ const pt = {
       {
         slug: "passus",
         name: "Agência Passus",
-        image: "/work/passus.png",
+        image: "/work/passus.jpg",
         layout: "editorial",
         theme: themes.passus,
         links: [{ label: "Visitar passus.in", url: "https://passus.in" }],
@@ -416,7 +416,7 @@ const en: Dictionary = {
       {
         slug: "passus",
         name: "Passus Agency",
-        image: "/work/passus.png",
+        image: "/work/passus.jpg",
         layout: "editorial",
         theme: themes.passus,
         links: [{ label: "Visit passus.in", url: "https://passus.in" }],

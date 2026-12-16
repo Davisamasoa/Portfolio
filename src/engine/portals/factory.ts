@@ -156,17 +156,17 @@ export function createPortal(cfg: PortalConfig, place: PortalPlacement, pixelRat
       fetch(cfg.cloud)
         .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
         .then((buf) => {
-          // Float32: [shapeCount, ...shape0 xyz, ...shape1 xyz, ...]
-          const all = new Float32Array(buf);
+          // Int16: [shapeCount, ...shape0 xyz, ...shape1 xyz, ...], coordinates scaled to ±32767
+          const all = new Int16Array(buf);
           const shapes = Math.max(1, Math.min(4, Math.round(all[0])));
           const n = (all.length - 1) / 3 / shapes;
           const shape = (k: number) => all.subarray(1 + Math.min(k, shapes - 1) * n * 3, 1 + (Math.min(k, shapes - 1) + 1) * n * 3);
           const seed = new Float32Array(n).map(() => Math.random());
           const geo = new THREE.BufferGeometry();
-          geo.setAttribute("position", new THREE.BufferAttribute(shape(0), 3));
-          geo.setAttribute("aP1", new THREE.BufferAttribute(shape(1), 3));
-          geo.setAttribute("aP2", new THREE.BufferAttribute(shape(2), 3));
-          geo.setAttribute("aP3", new THREE.BufferAttribute(shape(3), 3));
+          geo.setAttribute("position", new THREE.BufferAttribute(shape(0), 3, true));
+          geo.setAttribute("aP1", new THREE.BufferAttribute(shape(1), 3, true));
+          geo.setAttribute("aP2", new THREE.BufferAttribute(shape(2), 3, true));
+          geo.setAttribute("aP3", new THREE.BufferAttribute(shape(3), 3, true));
           geo.setAttribute("aSeed", new THREE.BufferAttribute(seed, 1));
           cloudShapes = shapes;
           cloudMat = new THREE.ShaderMaterial({

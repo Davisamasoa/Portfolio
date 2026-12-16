@@ -196,3 +196,18 @@ export function sectionProgress(j: Journey, id: Section): number {
 export function segmentAt(j: Journey, t: number) {
   return Math.min(Math.max(Math.floor(t), 0), Math.max(j.length - 1, 0));
 }
+
+/** Where scrolling may rest: the opening, the view of each portal, about and contact. */
+export function stops(j: Journey): number[] {
+  return [0, ...j.portals.map((_, i) => viewProgress(i)), sectionProgress(j, "sobre"), sectionProgress(j, "contato")];
+}
+
+/** The stop after (1) or before (-1) progress t, or null at either end. */
+export function nextStop(j: Journey, t: number, dir: 1 | -1): number | null {
+  const all = stops(j);
+  return (dir > 0 ? all.find((s) => s > t + 0.02) : all.findLast((s) => s < t - 0.02)) ?? null;
+}
+
+export function nearestStop(j: Journey, t: number): number {
+  return stops(j).reduce((a, b) => (Math.abs(b - t) < Math.abs(a - t) ? b : a));
+}

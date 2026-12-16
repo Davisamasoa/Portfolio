@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { defaultLayout, hash01, layoutPortals } from "../../src/engine/layout.ts";
 import { initialState, transition } from "../../src/engine/machine.ts";
-import { APPROACH, PORTAL_RADIUS, SECTIONS, TAIL, createJourney, diveTarget, poseAt, sectionAt, sectionProgress, segmentAt, stations, viewAt, viewProgress } from "../../src/engine/path.ts";
+import { createWheelGesture } from "../../src/engine/gesture.ts";
+import { APPROACH, PORTAL_RADIUS, SECTIONS, TAIL, createJourney, diveTarget, nearestStop, nextStop, poseAt, sectionAt, sectionProgress, segmentAt, stations, stops, viewAt, viewProgress } from "../../src/engine/path.ts";
 import { neighbours, sortProjects, validateProjects } from "../../src/projects/validate.ts";
 
 const fake = (n) => Array.from({ length: n }, (_, i) => ({ id: `p-${i}`, featured: i % 3 === 0 }));
@@ -159,4 +160,33 @@ test("order and neighbours come from the registry", () => {
   assert.deepEqual(neighbours(list, "b"), { prev: list[0], next: list[2] });
   assert.deepEqual(neighbours(list, "a").prev, null);
   assert.deepEqual(neighbours(list, "zz"), { prev: null, next: null });
+});
+
+test("stops: steps walk the opening, every portal, about and contact, both ways", () => {
+  const j = createJourney(layoutPortals(fake(6)));
+  const all = stops(j);
+  assert.equal(all.length, 9);
+  const walk = (t, dir) => {
+    const seen = [];
+    for (let s = nextStop(j, t, dir); s !== null; s = nextStop(j, s, dir)) seen.push(s);
+    return seen;
+  };
+  assert.deepEqual(walk(0, 1), all.slice(1));
+  assert.deepEqual(walk(all.at(-1), -1), all.slice(0, -1).reverse());
+  assert.equal(all.at(-2), sectionProgress(j, "sobre"));
+  assert.equal(nearestStop(j, j.length + 1.2), sectionProgress(j, "sobre"));
+});
+
+test("wheel: a flick with inertia is one step; a new gesture is another", () => {
+  const g = createWheelGesture();
+  let now = 0;
+  let steps = 0;
+  for (let d = 80; d > 1; d *= 0.96) steps += Math.abs(g.push(d, (now += 16), steps > 0 && now < 900));
+  assert.equal(steps, 1);
+  assert.equal(g.push(40, now + 400, false), 1);
+  // Turning back mid-flight works at once
+  assert.equal(g.push(-40, now + 420, true), -1);
+  // A panel's leftover inertia does not move the page
+  g.hold(30, now + 1000);
+  assert.equal(g.push(30, now + 1016, false), 0);
 });

@@ -13,8 +13,8 @@ import { specimenProps } from "./components/specimen-props";
 import type { Shape } from "./components/specimens";
 import "./sabbatai.css";
 
-const sans = Inter_Tight({ subsets: ["latin"], weight: ["200", "300", "400"], variable: "--sb-sans" });
-const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400"], variable: "--sb-mono" });
+const sans = Inter_Tight({ subsets: ["latin"], weight: ["200", "300", "400"], variable: "--sb-sans", preload: false });
+const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400"], variable: "--sb-mono", preload: false });
 
 // The commodities named in the project's description, in that order
 const chapters: { shape: Shape; name: string; key: "challenge" | "solution" | "highlights" | "result"; label: string }[] = [

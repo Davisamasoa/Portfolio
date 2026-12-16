@@ -10,7 +10,7 @@ import type { UniverseProps } from "../../core/types";
 import { useReveal } from "../templates/useReveal";
 import "./folia.css";
 
-const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--ff-sans" });
+const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--ff-sans", preload: false });
 
 const festas = [
   { name: "Ouro Loco", bg: "#ff30a8", fg: "#f2e9be" },
@@ -82,7 +82,7 @@ export default function FoliaUniverse({ project: p, scroller }: UniverseProps) {
       <header className="ffu-open">
         <div className="ffu-rays" aria-hidden />
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="ffu-logo" src="/u/folia/logo-folia.png" alt="Federal Folia" />
+        <img className="ffu-logo" src="/u/folia/logo-folia.webp" alt="Federal Folia" />
         <p className="ffu-sticker ffu-sticker-a" data-reveal>
           {p.category}
         </p>

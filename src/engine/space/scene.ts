@@ -279,6 +279,8 @@ export function createSpace(o: SpaceOptions): SpaceController {
   window.addEventListener("resize", resize);
 
   let raf = 0;
+  let ready = false;
+  let disposed = false;
   let paused = false;
   let last = performance.now();
   let time = 0;
@@ -511,7 +513,7 @@ export function createSpace(o: SpaceOptions): SpaceController {
   };
 
   const run = () => {
-    if (raf || paused || document.hidden) return;
+    if (!ready || raf || paused || document.hidden) return;
     last = performance.now();
     raf = requestAnimationFrame(tick);
   };
@@ -527,7 +529,18 @@ export function createSpace(o: SpaceOptions): SpaceController {
     o.onFail();
   };
   o.canvas.addEventListener("webglcontextlost", onLost);
-  run();
+  // Shaders compile in the driver's own threads before the first frame: drawing straight
+  // away would make the page wait, frozen, for all of them. The background is compiled
+  // for its own target, whose colour space is part of the program.
+  renderer.setRenderTarget(bgRT);
+  const compiled = [renderer.compileAsync(bgScene, camera)];
+  renderer.setRenderTarget(null);
+  compiled.push(renderer.compileAsync(compScene, compCam), renderer.compileAsync(sunScene, camera), renderer.compileAsync(scene, camera));
+  void Promise.allSettled(compiled).then(() => {
+    if (disposed) return;
+    ready = true;
+    run();
+  });
 
   return {
     travelTo(to, dur, done) {
@@ -561,6 +574,7 @@ export function createSpace(o: SpaceOptions): SpaceController {
     },
     project,
     dispose() {
+      disposed = true;
       stop();
       window.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", onVisibility);
