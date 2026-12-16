@@ -51,3 +51,5 @@
   .ffu-sticker-b { justify-self: end; margin-top: 26px; }
   .ffu-title { margin-top: 28px; } }
 @media (prefers-reduced-motion: reduce) { .ffu-strip-track, .ffu-rays, .ffu-logo { animation: none; } .ffu [data-reveal] { transition: none; opacity: 1; transform: none; } }
+/* Room for the project name under the bar */
+@media (max-width: 640px) { .ffu-strip { margin-top: 106px; } .ffu-open { min-height: calc(100svh - 158px); } }

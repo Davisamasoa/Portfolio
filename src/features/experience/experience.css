@@ -3,8 +3,8 @@
 .dim {
   --space: #03040a;
   --ink: #eceae4;
-  --ink-2: rgba(236, 234, 228, 0.58);
-  --ink-3: rgba(236, 234, 228, 0.34);
+  --ink-2: rgba(236, 234, 228, 0.82);
+  --ink-3: rgba(236, 234, 228, 0.68);
   font-family: var(--font-geist), system-ui, sans-serif;
   color: var(--ink);
   background: var(--space);
@@ -58,10 +58,19 @@ html:has(.dim) { background: #03040a; }
   will-change: transform, opacity;
   white-space: nowrap;
 }
-.dim-label-name { font-size: 13px; font-weight: 500; letter-spacing: -0.01em; }
+/* A soft shade behind the words, which can sit over the portal's own art */
+.dim-label::before {
+  content: "";
+  position: absolute;
+  inset: -22px -56px;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgba(3, 4, 10, 0.94) 35%, rgba(3, 4, 10, 0.7) 60%, transparent);
+  pointer-events: none;
+}
+.dim-label-name { font-size: 15px; font-weight: 500; letter-spacing: -0.01em; }
 .dim-label-cat {
   font-family: var(--font-geist-mono), ui-monospace, monospace;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.02em;
   color: var(--ink-3);
 }
@@ -117,7 +126,7 @@ html:has(.dim) { background: #03040a; }
 }
 .hero-name span { white-space: nowrap; }
 .hero-side { display: grid; gap: 14px; padding-bottom: 0.6em; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
-.hero-lede { margin: 0; max-width: 28ch; color: rgba(236, 234, 228, 0.78); }
+.hero-lede { margin: 0; max-width: 28ch; color: var(--ink); }
 .hero-count { margin: 0; font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 12px; color: var(--ink-3); }
 .hero-count b { font-weight: 400; color: var(--ink-2); }
 .hero-scroll { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; }
@@ -156,7 +165,7 @@ html:has(.dim) { background: #03040a; }
 .dim-hud > *, .dim-hud-nav > * { pointer-events: auto; }
 .dim-hud-brand { font-size: 14px; font-weight: 500; letter-spacing: -0.01em; color: inherit; text-decoration: none; }
 .dim-hud-where { margin: 0; font-size: 13px; }
-.dim-hud-where span, .dim-hud-count { font-family: var(--font-geist-mono), monospace; font-size: 11px; opacity: 0.6; }
+.dim-hud-where span, .dim-hud-count { font-family: var(--font-geist-mono), monospace; font-size: 11px; opacity: 0.78; }
 .dim-hud-nav { margin-left: auto; display: flex; gap: 8px; }
 .dim-hud-btn {
   display: inline-flex;
@@ -175,7 +184,7 @@ html:has(.dim) { background: #03040a; }
 }
 .dim-hud-btn:hover { background: rgba(255, 255, 255, 0.12); border-color: #fff; }
 .dim-hud-btn:focus-visible, .dim-hud-brand:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-@media (max-width: 640px) { .dim-hud-where, .dim-hud-step { display: none; } }
+@media (max-width: 640px) { .dim-hud-step { display: none; } }
 /* Inside a project the bar wears the section navigation's look on every theme: dark capsules,
    quiet labels, and the real site as the lit segment */
 .dim-hud[data-inside] { mix-blend-mode: normal; }
@@ -185,20 +194,28 @@ html:has(.dim) { background: #03040a; }
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); font-family: var(--font-geist), system-ui, sans-serif;
 }
 .dim-hud-group .dim-hud-btn {
-  height: auto; gap: 6px; padding: 8px 14px; border: 0; color: rgba(236, 234, 228, 0.6);
+  height: auto; gap: 6px; padding: 8px 14px; border: 0; color: rgba(236, 234, 228, 0.78);
   font-size: 13px; line-height: 16px; letter-spacing: -0.005em; white-space: nowrap; transition: color 0.3s;
 }
 .dim-hud-group .dim-hud-btn:hover { background: transparent; color: #eceae4; }
 .dim-hud-group .dim-hud-btn:focus-visible { outline: 1.5px solid #eceae4; outline-offset: 2px; }
 .dim-hud-group .dim-hud-where { padding: 8px 14px 8px 4px; color: #eceae4; font-size: 13px; line-height: 16px; white-space: nowrap; }
-.dim-hud-group .dim-hud-where span { margin-right: 4px; }
+.dim-hud-group .dim-hud-where span { margin-left: 6px; padding-left: 10px; border-left: 1px solid rgba(236, 234, 228, 0.24); font-family: inherit; font-size: 13px; }
 .dim-hud-group .dim-hud-count { margin-left: 2px; }
 .dim-hud-group .dim-hud-live {
   height: auto; padding: 8px 14px 8px 12px; gap: 8px; font-size: 13px; line-height: 16px;
   background: #eceae4; color: #0b0c10; box-shadow: none; margin: 0 2px;
 }
 .dim-hud-group .dim-hud-live:hover { transform: none; background: #fff; box-shadow: none; }
-@media (max-width: 640px) { .dim-hud-group .dim-hud-where { display: none; } .dim-hud-group .dim-hud-btn, .dim-hud-group .dim-hud-live { padding-inline: 11px; } }
+/* On a phone the name and what this page is sit on their own line, under the bar */
+@media (max-width: 640px) {
+  .dim-hud-group .dim-hud-where {
+    position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: -8px; padding: 7px 14px;
+    border-radius: 999px; background: rgba(10, 11, 15, 0.9); border: 1px solid rgba(236, 234, 228, 0.1); font-size: 12px;
+  }
+  .dim-hud-group .dim-hud-where span { font-size: 12px; }
+}
+@media (max-width: 640px) { .dim-hud-group .dim-hud-btn, .dim-hud-group .dim-hud-live { padding-inline: 11px; } }
 /* The real site, always one tap away inside a project: a light pill with a live dot in the portal's colour */
 .dim-hud-live {
   display: inline-flex; align-items: center; gap: 9px; height: 34px; padding: 0 15px 0 13px;
@@ -210,15 +227,15 @@ html:has(.dim) { background: #03040a; }
 .dim-hud-live:hover { transform: translateY(-1px); box-shadow: 0 0 0 1px #fff, 0 10px 30px -8px var(--c); }
 .dim-hud-live:active { transform: scale(0.97); }
 .dim-hud-live:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-.dim-hud-live-dot { position: relative; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.dim-hud-live-dot { position: relative; width: 7px; height: 7px; border-radius: 50%; background: var(--c); outline: 1px solid rgba(10, 10, 10, 0.3); }
 .dim-hud-live-dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--c); animation: dim-live-ping 2.4s cubic-bezier(0, 0, 0.2, 1) infinite; }
 .dim-hud-live-arrow { display: inline-block; transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .dim-hud-live:hover .dim-hud-live-arrow { transform: translate(2px, -2px); }
 @keyframes dim-live-ping { 0% { transform: scale(1); opacity: 0.7; } 70%, 100% { transform: scale(2.8); opacity: 0; } }
 @keyframes dim-live-in { from { opacity: 0; transform: translateY(-6px); } }
 @media (max-width: 640px) { .dim-hud-live { padding: 0 12px 0 11px; font-size: 12px; gap: 8px; } }
-.dim-hud-live-short { display: none; }
-@media (max-width: 640px) { .dim-hud-live-host { display: none; } .dim-hud-live-short { display: inline; } }
+.dim-hud-live-host { font-weight: 400; color: rgba(10, 10, 10, 0.66); }
+@media (max-width: 1000px) { .dim-hud-live-host { display: none; } }
 @media (prefers-reduced-motion: reduce) { .dim-hud-live, .dim-hud-live-dot::after { animation: none; } }
 
 .dim-index {
@@ -261,9 +278,9 @@ html:has(.dim) { background: #03040a; }
   color: inherit;
   text-decoration: none;
 }
-.dim-index-n { font-family: var(--font-geist-mono), monospace; font-size: 11px; color: rgba(236, 234, 228, 0.4); }
+.dim-index-n { font-family: var(--font-geist-mono), monospace; font-size: 11px; color: var(--ink-3, rgba(236, 234, 228, 0.68)); }
 .dim-index-name { font-size: clamp(1.6rem, 3.2vw, 2.4rem); font-weight: 500; letter-spacing: -0.04em; line-height: 1; transition: color 0.2s, transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.dim-index-cat { grid-column: 2; margin-top: 6px; font-size: 13px; color: rgba(236, 234, 228, 0.5); }
+.dim-index-cat { grid-column: 2; margin-top: 6px; font-size: 13px; color: rgba(236, 234, 228, 0.74); }
 .dim-index-list a:hover .dim-index-name, .dim-index-list a:focus-visible .dim-index-name { color: var(--c); transform: translateX(6px); }
 .dim-index-list a:focus-visible { outline: none; }
 .dim-index-list a[aria-current="page"] .dim-index-name { color: var(--c); }
@@ -316,7 +333,7 @@ html:has(.dim) { background: #03040a; }
   display: block;
   padding: 8px 14px;
   border-radius: 999px;
-  color: rgba(236, 234, 228, 0.6);
+  color: rgba(236, 234, 228, 0.78);
   font-size: 13px;
   line-height: 16px;
   letter-spacing: -0.005em;
@@ -359,7 +376,7 @@ html:has(.dim) { background: #03040a; }
   color: var(--ink-2); font: inherit; font-size: 13px; cursor: pointer;
   transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.2s;
 }
-.about-stacks li button sup { font-family: var(--font-geist-mono), monospace; font-size: 10px; color: var(--ink-3); }
+.about-stacks li button sup { font-family: var(--font-geist-mono), monospace; font-size: 11px; color: var(--ink-3); }
 .about-stacks li button:hover, .about-stacks li button:focus-visible { border-color: rgba(236, 234, 228, 0.5); color: var(--ink); }
 .about-stacks li button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #05060a; }
 .about-stacks li button[aria-pressed="true"] sup { color: rgba(5, 6, 10, 0.55); }

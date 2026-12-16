@@ -64,11 +64,11 @@ export function Hud({ fallback, projects, activeIndex, phase, onGo, onBack, proj
         {inside ? (
           <div className="dim-hud-group">
             <button type="button" className="dim-hud-btn" onClick={onBack}>
-              <span aria-hidden>←</span> Espaço
+              <span aria-hidden>←</span> Voltar
             </button>
             {active && (
               <p className="dim-hud-where" aria-live="polite">
-                <span>{pad(activeIndex + 1)}</span> {active.name}
+                {active.name} <span>Apresentação do projeto</span>
               </p>
             )}
           </div>
@@ -95,11 +95,11 @@ export function Hud({ fallback, projects, activeIndex, phase, onGo, onBack, proj
               target="_blank"
               rel="noreferrer"
               style={{ "--c": active.portal.color } as React.CSSProperties}
-              aria-label={`${active.links[0].label} (abre em nova aba)`}
+              aria-label={`Abrir site real: ${host(active.links[0].url)} (abre em nova aba)`}
             >
               <span className="dim-hud-live-dot" aria-hidden />
+              <span>Abrir site real</span>
               <span className="dim-hud-live-host">{host(active.links[0].url)}</span>
-              <span className="dim-hud-live-short">Ver site</span>
               <span className="dim-hud-live-arrow" aria-hidden>
                 ↗
               </span>

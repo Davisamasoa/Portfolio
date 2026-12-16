@@ -87,7 +87,7 @@ const pt = {
     ],
     caption: "Os caracteres acima são o shader que desenha o topo desta página.",
     photoAlt: "Retrato de Davi Machado",
-    bio: "Oi, eu sou o Davi. Faço sites e apps, e estudo Ciência da Computação na UFOP.",
+    bio: "Oi, eu sou o Davi. Faço sites e apps, e estudo Ciência da Computação na Universidade Federal de Ouro Preto (UFOP).",
     bio2: "Comecei em 2021 meio por acaso: de tanto assistir programador no YouTube, um dia resolvi abrir o editor também. Não fechei mais.",
     bio3: "Quando não estou programando, estou com a guitarra na mão, quase sempre tentando tirar algum som do Pink Floyd.",
     person: {
@@ -315,7 +315,7 @@ const en: Dictionary = {
     ],
     caption: "The characters above are the shader that draws the top of this page.",
     photoAlt: "Portrait of Davi Machado",
-    bio: "Hi, I'm Davi. I make websites and apps, and I study Computer Science at UFOP.",
+    bio: "Hi, I'm Davi. I make websites and apps, and I study Computer Science at the Federal University of Ouro Preto (UFOP), in Brazil.",
     bio2: "I started in 2021 almost by accident: after watching enough programmers on YouTube, one day I opened the editor too. I never closed it.",
     bio3: "When I'm not coding, I've got a guitar in my hands, usually trying to get some Pink Floyd out of it.",
     person: {

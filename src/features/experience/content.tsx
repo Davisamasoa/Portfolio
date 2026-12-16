@@ -50,10 +50,7 @@ export function About({ id = "sobre" }: { id?: string }) {
       </p>
       <ul className="outro-links about-facts">
         <li>
-          {m.study.course}, UFOP
-        </li>
-        <li>
-          {m.study.sinceLabel} {m.study.since}
+          {m.study.course}, {m.study.sinceLabel} {m.study.since}
         </li>
         <li>{m.person.now.text}</li>
       </ul>

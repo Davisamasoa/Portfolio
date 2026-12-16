@@ -425,7 +425,7 @@ export function createSpace(o: SpaceOptions): SpaceController {
         const focus = t > 0.22 && ((i === seg && u < APPROACH + 0.12) || (u < 0.3 && i > seg && i <= seg + 2));
         const show = visible && focus && tmp.z < 1 && d > 4 && near < 0.25 ? Math.min(1, Math.max(0, (40 - d) / 14)) : 0;
         // Kept clear of the floating nav at the bottom
-        const ly = Math.min((-tmp.y * 0.5 + 0.5) * h, h - 150);
+        const ly = Math.min((-tmp.y * 0.5 + 0.5) * h, h - 176);
         // Written only when they change: style writes every frame cost layout on slow phones
         const vis = show > 0.02;
         const prev = labelState[i];

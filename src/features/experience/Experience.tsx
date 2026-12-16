@@ -134,7 +134,11 @@ export function Experience({ projects, initial, basePath, projectBase, children,
       scrollToT(viewProgress(i));
       frame.goal = viewProgress(i);
       frame.diveIndex = i;
-      dive.current = gsap.to(frame, { dive: 0, duration: onward ? 0.6 : 1.1, ease: "power2.out" });
+      // Out of the portal no dive is left: while one was still set, no portal showed its button
+      const out = () => {
+        frame.diveIndex = -1;
+      };
+      dive.current = gsap.to(frame, { dive: 0, duration: onward ? 0.6 : 1.1, ease: "power2.out", onComplete: out });
       layer.current?.close(onward ? null : () => space.current?.project(i) ?? null, () => {
         dispatch({ type: "EXITED" });
         if (window.location.pathname !== basePath) window.history.pushState({}, "", basePath);
@@ -537,7 +541,7 @@ export function Experience({ projects, initial, basePath, projectBase, children,
                 <span className="dim-label-name">{p.name}</span>
                 <span className="dim-label-cat">{p.category}</span>
                 <span className="dim-label-enter" aria-hidden>
-                  Entrar <span>↗</span>
+                  Ver apresentação
                 </span>
               </button>
             ))}

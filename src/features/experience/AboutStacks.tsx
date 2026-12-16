@@ -56,7 +56,7 @@ export function AboutStacks({ projects, title, hint, usedIn }: { projects: Item[
             <span>{usedIn}</span>
             {used.map((p) => (
               <button key={p.slug} type="button" onClick={() => window.dispatchEvent(new CustomEvent("dim:go", { detail: p.slug }))}>
-                {p.name} <i aria-hidden>↗</i>
+                {p.name} <i aria-hidden>→</i>
               </button>
             ))}
           </>
